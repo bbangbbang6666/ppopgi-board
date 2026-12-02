@@ -1,0 +1,51 @@
+{
+ "version": 4,
+ "date": "2026-12-02",
+ "note": "GitHub 자동 업데이트 연결",
+ "files": {
+  "assets/board.webp": {
+   "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
+   "size": 385802
+  },
+  "control.html": {
+   "sha256": "d02cddcaa6a6f1e98f729ccc204c64b229eb17e990739ea420bac3d657badc5f",
+   "size": 18499
+  },
+  "node/missing.txt": {
+   "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
+   "size": 231
+  },
+  "node/라이선스.txt": {
+   "sha256": "4152604fa35b7374879dfe54bf9718e8285d985d1c8dfe8d6c0f895cdad44131",
+   "size": 1423
+  },
+  "overlay.html": {
+   "sha256": "72240ccc3e95f4131eeb2db67e9f377b271466c6bfa5abfb77a86a57593baeec",
+   "size": 34744
+  },
+  "server.js": {
+   "sha256": "35528666903f01a9f7d15afa9939aa0942e70570f29a2748de15d371e79c5f85",
+   "size": 17193
+  },
+  "soop.js": {
+   "sha256": "ebbabcea76db0d6a86889dbe93c082e8498a2e5de6781d671c42e3dc88c20540",
+   "size": 8759
+  },
+  "updater.js": {
+   "sha256": "ac19838807bfb043ead7b1a652b036fc2245fe3b8544276958a864465f3c9c89",
+   "size": 5212
+  },
+  "사용법.txt": {
+   "sha256": "1570bc22c4fd8c372e410cfd8d99ac56ced6822fe55134342266a5280a25ac63",
+   "size": 4250
+  },
+  "설명서.html": {
+   "sha256": "1a63d99d0f3881f870d4dbe2ce4cf4db0fd2d32e51f1b4890edf24786fa6afa4",
+   "size": 1398580
+  },
+  "실시간수정_보기.png": {
+   "sha256": "d35050c271b1b1d99f9048239d31735e5a7e1757fbb144153e4d8735bacf34ed",
+   "size": 2736098
+  }
+ }
+}
