@@ -1,0 +1,46 @@
+{
+  "name": "ppopgi-board",
+  "productName": "빵부기 뽑기판",
+  "version": "1.0.0",
+  "description": "SOOP 프릭샷플러스용 빵부기 뽑기판",
+  "author": "bbangbbang6666",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "board": "node copy-board.js",
+    "start": "node copy-board.js && electron .",
+    "dist": "node copy-board.js && electron-builder --win --publish never",
+    "release": "node copy-board.js && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.bbangbbang6666.ppopgiboard",
+    "productName": "빵부기 뽑기판",
+    "copyright": "빵부기 뽑기판",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "board/**/*", "build/icon.png", "build/tray.png", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "artifactName": "ppopgi-board-setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "빵부기 뽑기판",
+      "uninstallDisplayName": "빵부기 뽑기판",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "publish": [{ "provider": "github", "owner": "bbangbbang6666", "repo": "ppopgi-board", "releaseType": "release" }]
+  }
+}

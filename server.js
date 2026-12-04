@@ -1,17 +1,21 @@
 // 빵부기 뽑기판 - 작은 서버 (설치할 것 없음, Node만 있으면 됨)
 // 관리 화면:  http://127.0.0.1:7777/
 // 방송 화면:  http://127.0.0.1:7777/overlay   (프릭샷플러스 '웹 페이지' 소스에 넣기)
-process.title = '빵부기 뽑기판 서버 (방송 중에는 이 창을 닫지 마세요)';
+// 앱(설치 프로그램) 안에서 켜지면 앱이 global.ppopgiHost 를 넣어 줌. 폴더판(시작.bat)에서는 없음
+const HOST = global.ppopgiHost || null;
+if (!HOST) process.title = '빵부기 뽑기판 서버 (방송 중에는 이 창을 닫지 마세요)';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { SoopChat } = require('./soop');
-const updater = require('./updater');
+const updater = HOST ? null : require('./updater');
 
 const PORT = Number(process.env.PORT) || 7777;
 const DIR = __dirname;
-const STATE_FILE = path.join(DIR, 'state.json');
+const DATA_DIR = HOST ? HOST.dataDir : DIR;   // 앱은 사용자 앱 데이터 폴더에 기록을 둠
+try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch {}
+const STATE_FILE = path.join(DATA_DIR, 'state.json');
 
 // 빵부기 뽑기판 그림은 가로 10칸 x 세로 7칸 = 70칸으로 고정
 const ROWS = 7, COLS = 10;
@@ -82,25 +86,26 @@ function newBoard(cfg) {
   };
 }
 
-let state;
+let state, saved = null;
+try { saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch {}
 try {
-  state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+  state = saved;
   if (!state || !Array.isArray(state.cells)) throw new Error('bad');
-  if (state.rows !== ROWS || state.cols !== COLS) { // 예전 판 크기면 새 그림에 맞는 판으로
-    const keep = { soop: state.soop, tickets: state.tickets, feed: state.feed };
-    state = { ...newBoard(defaultConfig()), ...keep };
-  }
+  if (state.rows !== ROWS || state.cols !== COLS) throw new Error('size'); // 예전 판 크기면 새 그림에 맞는 판으로
   state.prizes = cleanPrizes(state.prizes || []);
 } catch {
-  state = newBoard(defaultConfig());
+  // 판 정보가 없거나 망가져도 SOOP 연결 설정·뽑기권·알림 기록은 살림
+  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed } : {};
+  state = { ...newBoard(defaultConfig()), ...keep };
 }
 // 판을 새로 만들어도 남는 것: SOOP 연결 설정, 시청자 뽑기권, 알림 기록
 state.soop = { bjid: '', per: 10, on: false, ...(state.soop || {}) };
 state.tickets = state.tickets || {};
 state.feed = state.feed || [];
 
-function save() {
-  fs.writeFile(STATE_FILE, JSON.stringify(state, null, 1), () => {});
+function save() {   // 다 쓴 뒤 바꿔 끼워서, 쓰는 도중 꺼져도 기록이 깨지지 않게
+  const tmp = STATE_FILE + '.tmp';
+  fs.writeFile(tmp, JSON.stringify(state, null, 1), (e) => { if (!e) fs.rename(tmp, STATE_FILE, () => {}); });
 }
 
 // ---- 실시간 알림 (WebSocket, 받는 쪽만) ----
@@ -121,13 +126,16 @@ function broadcast(msg) {
 }
 const link = { status: '꺼짐', ok: false };
 // 버전 (방송 중에는 새 버전이 나왔는지만 알려 주고, 바꾸는 건 다음에 켤 때)
-const app = { version: updater.localManifest().version, newer: null };
-async function checkNewer() {
-  const n = await updater.peek();
+const app = { version: HOST ? 'v' + HOST.version : updater.localManifest().version, newer: null };
+function setNewer(n) {
   if (JSON.stringify(n) !== JSON.stringify(app.newer)) { app.newer = n; broadcast({ type: 'app', app }); }
 }
-setTimeout(checkNewer, 5000);
-setInterval(checkNewer, 30 * 60 * 1000);
+if (HOST) HOST.setNewer = setNewer;   // 앱 업데이트 알림은 앱이 알려 줌
+else {
+  const checkNewer = async () => setNewer(await updater.peek());
+  setTimeout(checkNewer, 5000);
+  setInterval(checkNewer, 30 * 60 * 1000);
+}
 const stateMsg = () => ({ type: 'state', state, link, app });
 function changed() { save(); broadcast(stateMsg()); }
 
@@ -393,6 +401,7 @@ server.on('upgrade', (req, sock) => {
 });
 
 server.on('error', (e) => {
+  if (HOST) return HOST.onServerError(e);
   console.log('');
   if (e.code === 'EADDRINUSE') {
     console.log('  [!] 뽑기판이 이미 켜져 있습니다 (다른 검은 창이 열려 있어요).');
@@ -405,6 +414,7 @@ server.on('error', (e) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
+  if (HOST) return HOST.onReady(PORT);
   console.log('');
   console.log(`  ★ 빵부기 뽑기판 서버가 켜졌습니다 ★${app.version ? `  (${app.version}판)` : ''}`);
   console.log(`  관리 화면 : http://127.0.0.1:${PORT}/`);

@@ -317,10 +317,12 @@ $('fchat').onclick = () => api('/api/fake', {...tester(), kind: 'chat', msg: $('
 
 // ---- 버전 · 새 버전 알림 ----
 function renderApp(a){
-  $('ver').textContent = a.version ? a.version + '판' : '';
+  const vName = v => typeof v === 'number' ? v + '판' : String(v || '');
+  $('ver').textContent = vName(a.version);
   const box = $('newer');
   box.hidden = !a.newer;
-  if (a.newer) box.textContent = `🎁 새 버전(${a.newer.version}판)이 나왔어요${a.newer.note ? ' — ' + a.newer.note : ''}. 방송이 끝나면 검은 창을 닫고 시작.bat 을 다시 켜면 바뀝니다.`;
+  if (a.newer) box.textContent = `🎁 새 버전(${vName(a.newer.version)})이 나왔어요${a.newer.note ? ' — ' + a.newer.note : ''}. `
+    + (a.newer.how || '방송이 끝나면 검은 창을 닫고 시작.bat 을 다시 켜면 바뀝니다.');
 }
 
 // ---- 서버와 연결 ----

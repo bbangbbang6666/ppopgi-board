@@ -2,3 +2,6 @@ node/node.exe
 state.json
 이전버전/
 *.new
+app/node_modules/
+app/dist/
+app/board/
