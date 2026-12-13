@@ -1,7 +1,7 @@
 {
   "name": "ppopgi-board",
   "productName": "빵부기 뽑기판",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "SOOP 프릭샷플러스용 빵부기 뽑기판",
   "author": "bbangbbang6666",
   "license": "UNLICENSED",
@@ -24,10 +24,26 @@
     "appId": "com.bbangbbang6666.ppopgiboard",
     "productName": "빵부기 뽑기판",
     "copyright": "빵부기 뽑기판",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "board/**/*", "build/icon.png", "build/tray.png", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "board/**/*",
+      "build/icon.png",
+      "build/tray.png",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "artifactName": "ppopgi-board-setup-${version}.${ext}"
     },
@@ -41,6 +57,13 @@
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true
     },
-    "publish": [{ "provider": "github", "owner": "bbangbbang6666", "repo": "ppopgi-board", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bbangbbang6666",
+        "repo": "ppopgi-board",
+        "releaseType": "release"
+      }
+    ]
   }
 }
