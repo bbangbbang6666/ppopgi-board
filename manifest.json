@@ -1,15 +1,15 @@
 {
- "version": 4,
- "date": "2026-12-02",
- "note": "GitHub 자동 업데이트 연결",
+ "version": 5,
+ "date": "2026-12-13",
+ "note": "디자인 바꾸기 칸(판 5종·제목·캐릭터 사진), 도전미션 별풍선도 뽑기권, 서버 꺼짐 버그 수정",
  "files": {
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
    "size": 385802
   },
   "control.html": {
-   "sha256": "d02cddcaa6a6f1e98f729ccc204c64b229eb17e990739ea420bac3d657badc5f",
-   "size": 18499
+   "sha256": "a78f3d2c205bce75bacc0b116871e1e538998f60ba8bff146112a8e76ee81a3c",
+   "size": 24781
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -20,16 +20,16 @@
    "size": 1423
   },
   "overlay.html": {
-   "sha256": "72240ccc3e95f4131eeb2db67e9f377b271466c6bfa5abfb77a86a57593baeec",
-   "size": 34744
+   "sha256": "ebed92c2179351602fe3f612477c51de0a1579947de4aa6d57643917a2c3921d",
+   "size": 49151
   },
   "server.js": {
-   "sha256": "35528666903f01a9f7d15afa9939aa0942e70570f29a2748de15d371e79c5f85",
-   "size": 17193
+   "sha256": "bf33723c3194e16829b218cae7716c5cdb52c63a239bed45088571a10abf23cd",
+   "size": 22343
   },
   "soop.js": {
-   "sha256": "ebbabcea76db0d6a86889dbe93c082e8498a2e5de6781d671c42e3dc88c20540",
-   "size": 8759
+   "sha256": "a1db2f63177a9e1a041bd0b52651b28c24fa91937774394e57f2ac2866c7262b",
+   "size": 9489
   },
   "updater.js": {
    "sha256": "ac19838807bfb043ead7b1a652b036fc2245fe3b8544276958a864465f3c9c89",

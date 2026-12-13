@@ -5,3 +5,5 @@ state.json
 app/node_modules/
 app/dist/
 app/board/
+custom/
+state.json.tmp

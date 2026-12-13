@@ -9,6 +9,7 @@
   :root{
     --ink:#5a2229; --red:#d8434d; --cream:#fdeada; --hole:#7c2f39;
     --s1:#f6b8b8; --s2:#fde6dc; --line:#5b2a2e;
+    --numc:#9b2f3b; --dash:rgba(216,67,77,.45);
   }
   html,body{margin:0;height:100%;overflow:hidden;background:transparent}
   body{font-family:'Jua','Malgun Gothic',sans-serif;color:var(--ink)}
@@ -24,7 +25,7 @@
     border-radius:16px;box-shadow:0 0 5px 4px var(--cream);
     display:flex;flex-direction:column;justify-content:space-around}
   .prow{display:flex;align-items:center;gap:6px;white-space:nowrap;position:relative;
-    border-bottom:2px dashed rgba(216,67,77,.45);padding-bottom:3px}
+    border-bottom:2px dashed var(--dash);padding-bottom:3px}
   .prow:last-child{border-bottom:0}
   .pill{flex:none;color:#fff;border-radius:999px;padding:1px 10px 0;line-height:1.25;
     box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
@@ -45,7 +46,7 @@
   /* ---------- 뽑기 칸 (그림의 칸 자리에 정확히 겹침) ---------- */
   .cell{position:absolute;border-radius:11px;display:flex;align-items:center;justify-content:center;
     background-image:url(/assets/board.webp);background-size:1087px 1447px;background-repeat:no-repeat}
-  .cell .num{font-family:'Black Han Sans','Jua';font-size:38px;line-height:1;margin-top:4px;color:#9b2f3b;
+  .cell .num{font-family:'Black Han Sans','Jua';font-size:38px;line-height:1;margin-top:4px;color:var(--numc);
     -webkit-text-stroke:7px #fff;paint-order:stroke fill}
   .cell.open{background:var(--hole)!important;box-shadow:inset 0 5px 12px rgba(0,0,0,.6),0 0 0 3px var(--line)}
   .cell.open::before{content:"";position:absolute;left:0;right:0;top:0;height:24%;border-radius:11px 11px 0 0;
@@ -69,7 +70,7 @@
   .front::before{content:"";position:absolute;left:18px;right:18px;top:56px;border-top:5px dashed rgba(91,42,46,.55)}
   .front::after{content:"";position:absolute;left:50%;bottom:-7px;width:110px;height:50px;margin-left:-55px;
     border:7px solid var(--line);border-bottom:0;border-radius:30px 30px 0 0;background:var(--s2)}
-  .front .bign{font-family:'Black Han Sans';font-size:150px;line-height:1;color:#9b2f3b;-webkit-text-stroke:14px #fff;paint-order:stroke fill}
+  .front .bign{font-family:'Black Han Sans';font-size:150px;line-height:1;color:var(--numc);-webkit-text-stroke:14px #fff;paint-order:stroke fill}
   .front .q{font-size:40px;color:var(--ink);background:rgba(255,255,255,.75);border-radius:999px;padding:2px 20px;margin-top:8px}
   .back{transform:rotateY(180deg);background:var(--cream);
     background-image:repeating-linear-gradient(0deg,transparent 0 46px,rgba(216,67,77,.13) 46px 48px)}
@@ -139,10 +140,75 @@
   .fly.jp1 .back .big,.fly.jp2 .back .big{font-size:170px}
   .namebar.gold{background:var(--rib);font-size:54px;border-width:7px;z-index:33;box-shadow:0 9px 0 rgba(0,0,0,.3),0 0 50px var(--g1)}
   .namebar.gold b{color:#fff36b}
+
+  /* ---------- 코드로 그린 판 (바다·숲·밤하늘·분식집) : 관리 화면 '디자인' 칸에서 고름 ---------- */
+  #stage.drawn{background:none}
+  #deco{position:absolute;inset:0;pointer-events:none}
+  #deco .frame{position:absolute;inset:8px;border:7px solid var(--line);border-radius:38px;overflow:hidden;
+    background:radial-gradient(var(--dot) 1.3px,transparent 1.8px) 0 0/15px 15px,var(--paper);
+    box-shadow:0 10px 0 rgba(0,0,0,.22)}
+  #deco .sun{position:absolute;left:0;right:0;top:0;height:340px;
+    background:repeating-conic-gradient(from 0deg at 50% 46%,var(--sunA) 0deg 7deg,transparent 7deg 14deg);
+    -webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+  #deco .hole{position:absolute;left:50%;top:20px;width:26px;height:26px;margin-left:-13px;border-radius:50%;
+    background:var(--line);box-shadow:0 0 0 6px var(--paper),0 0 0 10px var(--line)}
+  #deco .outl{filter:drop-shadow(3px 0 0 var(--line)) drop-shadow(-3px 0 0 var(--line)) drop-shadow(0 3px 0 var(--line)) drop-shadow(0 -3px 0 var(--line))}
+  #deco .burst{position:absolute;left:163px;top:46px;width:760px;height:214px}
+  #deco .burst div{position:absolute;inset:0;background:var(--burst)}
+  #deco .ttl{position:absolute;left:0;right:0;top:66px;height:176px;display:flex;align-items:center;justify-content:center}
+  #deco .ttl span{display:inline-block;white-space:nowrap;font-family:'Black Han Sans','Jua';line-height:1;color:var(--title);
+    -webkit-text-stroke:20px var(--tstroke);paint-order:stroke fill;transform:rotate(-2deg);
+    filter:drop-shadow(3px 0 0 var(--line)) drop-shadow(-3px 0 0 var(--line)) drop-shadow(0 3px 0 var(--line)) drop-shadow(0 -3px 0 var(--line)) drop-shadow(0 9px 0 var(--line))}
+  #deco .awn{position:absolute;left:15px;right:15px;top:262px;height:52px;filter:drop-shadow(0 5px 0 rgba(0,0,0,.18))}
+  #deco .awn div{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--aw1) 0 53px,var(--aw2) 53px 106px);
+    -webkit-mask:linear-gradient(#000,#000) 0 0/100% 26px no-repeat,radial-gradient(circle at 50% 26px,#000 25px,transparent 26px) 0 0/53px 100% repeat-x;
+    mask:linear-gradient(#000,#000) 0 0/100% 26px no-repeat,radial-gradient(circle at 50% 26px,#000 25px,transparent 26px) 0 0/53px 100% repeat-x}
+  #deco .panel{position:absolute;left:300px;top:318px;width:487px;height:268px;background:var(--panel);
+    border:5px solid var(--line);border-radius:26px;box-shadow:0 7px 0 rgba(0,0,0,.18)}
+  #deco .badge{position:absolute;left:463px;top:280px;width:160px;height:84px;transform:rotate(-4deg)}
+  #deco .badge div{position:absolute;inset:0;background:var(--title)}
+  #deco .badge span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'Black Han Sans','Jua';font-size:42px;color:#fff;-webkit-text-stroke:8px var(--line);paint-order:stroke fill}
+  #deco .slot{position:absolute;top:318px;width:262px;height:276px;display:flex;align-items:center;justify-content:center}
+  #deco .slot.l{left:28px}
+  #deco .slot.r{left:797px}
+  #deco .slot svg{width:100%;height:100%;overflow:visible}
+  #deco .slot img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 7px 0 rgba(0,0,0,.2))}
+  #deco .tray{position:absolute;left:34px;top:604px;width:1019px;height:678px;box-sizing:border-box;background:var(--tray);
+    border:5px solid var(--line);border-radius:28px;box-shadow:inset 0 8px 0 rgba(0,0,0,.14),0 6px 0 rgba(0,0,0,.18)}
+  #deco .foot{position:absolute;left:0;right:0;top:1298px;height:116px;display:flex;align-items:center;justify-content:center}
+  #deco .ribbon{position:relative;height:96px;min-width:520px;padding:0 96px;display:flex;align-items:center;justify-content:center;
+    background:var(--rib);clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
+  #deco .ribbon::before{content:"";position:absolute;left:8%;right:8%;top:9px;bottom:9px;border-top:3px dashed rgba(255,255,255,.55);border-bottom:3px dashed rgba(255,255,255,.55)}
+  #deco .ribbon span{position:relative;white-space:nowrap;font-family:'Jua';color:var(--ribText);-webkit-text-stroke:8px var(--line);paint-order:stroke fill}
+  #deco .star{position:absolute;background:var(--burst)}
+  #deco .star.tw{animation:dtw 2.4s ease-in-out infinite}
+  @keyframes dtw{50%{transform:scale(.78) rotate(18deg)}}
+  #stage.drawn #prizePatch{display:none}
+  #stage.drawn #prizeBox{left:322px;top:352px;width:443px;height:222px;background:transparent;box-shadow:none}
+  #stage.drawn .cell{background:repeating-linear-gradient(-45deg,var(--s1) 0 9px,var(--s2) 9px 18px)!important;
+    box-sizing:border-box;border:3px solid var(--cl);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+  #stage.drawn .cell:not(.open)::after{content:"";position:absolute;left:50%;bottom:-3px;width:28px;height:13px;margin-left:-14px;
+    box-sizing:border-box;border:3px solid var(--cl);border-bottom:0;border-radius:14px 14px 0 0;background:var(--tray)}
+  #stage.drawn .cell.open{background:var(--hole)!important;border-color:var(--line)}
+  #stage.drawn .cell.hot{box-shadow:0 10px 18px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
 <div id="wrap"><div id="stage">
+  <div id="deco" hidden>
+    <div class="frame"><div class="sun"></div></div>
+    <div class="hole"></div>
+    <div class="burst outl"><div></div></div>
+    <div class="ttl"><span id="dTitle"></span></div>
+    <div class="awn"><div></div></div>
+    <div class="tray"></div>
+    <div class="panel"></div>
+    <div class="badge outl"><div></div><span>경품</span></div>
+    <div class="slot l" id="slotL"></div>
+    <div class="slot r" id="slotR"></div>
+    <div class="foot outl" id="dFoot"><div class="ribbon"><span id="dSub"></span></div></div>
+  </div>
   <div id="prizePatch"></div>
   <div id="prizeBox"></div>
   <div class="left">남은 뽑기 <b id="left">0</b> / <span id="total">0</span></div>
@@ -166,6 +232,116 @@ const rectOf = (i, cols) => {
   return {x: GRID.x0 + c * GRID.dx, y: GRID.y0 + r * GRID.dy, w: GRID.w, h: GRID.h};
 };
 
+// ---- 디자인 (관리 화면 '디자인' 칸에서 고름) ----
+// bbangbu = 빵부기 원본 그림. 나머지는 코드로 그리는 판이라 제목·아래 글·캐릭터 사진을 바꿀 수 있음
+const OL = 'stroke="var(--line)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
+const SPARK = (x, y, r) => `<path d="M${x} ${y - r} Q${x + r * .18} ${y - r * .18} ${x + r} ${y} Q${x + r * .18} ${y + r * .18} ${x} ${y + r} Q${x - r * .18} ${y + r * .18} ${x - r} ${y} Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z" fill="var(--burst)" ${OL} stroke-width="5"/>`;
+const SVG = inner => `<svg viewBox="0 0 262 276">${inner}</svg>`;
+const EMBLEM = {
+  sea: SVG(`<g ${OL}>
+      <path d="M128 92 C124 66 104 54 86 60" fill="none"/><path d="M128 92 C132 62 152 50 172 58" fill="none"/>
+      <path d="M206 150 C232 140 248 116 244 92 C232 106 222 112 210 114 C220 98 222 80 216 66 C202 86 200 116 202 138 Z" fill="var(--aw1)"/>
+      <path d="M30 168 C30 112 78 88 130 90 C186 92 214 128 212 170 C210 216 172 240 122 240 C70 240 30 214 30 168 Z" fill="var(--aw1)"/>
+      <path d="M44 192 C70 228 160 234 198 198 C162 216 86 216 44 192 Z" fill="#fff"/>
+      <path d="M100 184 q12 12 26 0" fill="none"/></g>
+    <circle cx="86" cy="158" r="10" fill="var(--line)"/><circle cx="140" cy="158" r="10" fill="var(--line)"/>
+    <circle cx="89" cy="154" r="3.5" fill="#fff"/><circle cx="143" cy="154" r="3.5" fill="#fff"/>
+    <ellipse cx="66" cy="182" rx="14" ry="8" fill="#ff9fb2" opacity=".85"/><ellipse cx="162" cy="182" rx="14" ry="8" fill="#ff9fb2" opacity=".85"/>
+    <g ${OL} stroke-width="5" fill="var(--s1)"><circle cx="80" cy="40" r="13"/><circle cx="182" cy="34" r="9"/><circle cx="214" cy="60" r="6"/></g>`),
+  forest: SVG(`<g ${OL}>
+      <path d="M131 150 C136 196 150 230 178 262" fill="none" stroke-width="16"/>
+      <path d="M131 150 C136 196 150 230 178 262" fill="none" stroke="var(--title)" stroke-width="6"/>
+      ${[0, 90, 180, 270].map(a => `<path transform="translate(131 140) rotate(${a + 45})" d="M0 0 C-8 -22 -52 -34 -52 -66 C-52 -92 -18 -98 0 -72 C18 -98 52 -92 52 -66 C52 -34 8 -22 0 0Z" fill="var(--title)"/>`).join('')}
+      </g>
+    ${[0, 90, 180, 270].map(a => `<path transform="translate(131 140) rotate(${a + 45})" d="M-22 -70 C-26 -60 -24 -50 -16 -44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/>`).join('')}
+    ${SPARK(40, 52, 18)}${SPARK(228, 220, 15)}${SPARK(226, 40, 11)}`),
+  night: SVG(`<path d="M168 40 A108 108 0 1 0 226 210 A86 86 0 1 1 168 40 Z" fill="var(--burst)" ${OL}/>
+    <path d="M86 150 q12 11 24 0" fill="none" ${OL} stroke-width="6"/><path d="M128 168 q12 11 24 0" fill="none" ${OL} stroke-width="6"/>
+    <ellipse cx="88" cy="176" rx="13" ry="7" fill="#ff9fb2" opacity=".85"/>
+    <path d="M100 198 q14 12 28 0" fill="none" ${OL} stroke-width="6"/>
+    ${SPARK(206, 70, 22)}${SPARK(236, 140, 12)}${SPARK(40, 238, 14)}`),
+  snack: SVG(`<g ${OL}>
+      <circle cx="131" cy="150" r="102" fill="#f2b061"/>
+      <path d="M131 62 C170 60 206 86 212 120 C218 140 204 140 198 156 C192 176 206 184 196 202 C184 222 160 214 146 228 C132 240 112 226 96 228 C74 230 64 210 56 196 C46 178 62 166 54 148 C46 128 54 104 72 88 C88 72 108 62 131 62 Z" fill="#ff8fbf"/>
+      <circle cx="131" cy="150" r="30" fill="var(--paper)"/></g>
+    ${[[92, 98, 20, '#fff'], [170, 104, -30, '#7be0ff'], [196, 150, 60, '#fff36b'], [86, 192, -50, '#7be0ff'], [150, 206, 15, '#fff'], [70, 140, 80, '#fff36b'], [118, 92, -10, '#a6ff8f'], [182, 186, 40, '#a6ff8f']]
+      .map(([x, y, r, c]) => `<rect x="${x - 11}" y="${y - 4}" width="22" height="8" rx="4" fill="${c}" stroke="var(--line)" stroke-width="2.5" transform="rotate(${r} ${x} ${y})"/>`).join('')}
+    ${SPARK(28, 40, 16)}${SPARK(236, 236, 14)}`),
+};
+const GIFT = SVG(`<g ${OL}>
+    <rect x="50" y="132" width="162" height="120" rx="10" fill="var(--title)"/>
+    <rect x="38" y="98" width="186" height="44" rx="10" fill="var(--title)"/>
+    <rect x="114" y="98" width="34" height="154" fill="var(--burst)"/>
+    <path d="M131 98 C104 50 60 58 72 86 C80 104 112 102 131 98 Z" fill="var(--burst)"/>
+    <path d="M131 98 C158 50 202 58 190 86 C182 104 150 102 131 98 Z" fill="var(--burst)"/>
+    <circle cx="131" cy="96" r="13" fill="var(--burst)"/></g>
+  <rect x="64" y="148" width="13" height="44" rx="6.5" fill="#fff" opacity=".35"/>
+  ${SPARK(34, 70, 18)}${SPARK(236, 116, 14)}${SPARK(226, 40, 10)}`);
+const DRAWN = {
+  sea:    {paper: '#e3f4ff', dot: 'rgba(23,58,94,.06)', sunA: '#c4e7fb', line: '#173a5e', ink: '#173a5e', title: '#1f78d6', tstroke: '#fff', burst: '#ffe066',
+           aw1: '#2f8fe0', aw2: '#ffffff', panel: '#f5fbff', tray: '#5aaee6', cl: '#2a6ea8', s1: '#a6daf7', s2: '#e9f7ff', hole: '#15406a',
+           cream: '#f2faff', numc: '#1b5c9e', rib: '#2f8fe0', ribText: '#fff', dash: 'rgba(31,120,214,.4)', red: '#1f78d6'},
+  forest: {paper: '#eef9e4', dot: 'rgba(43,71,32,.06)', sunA: '#d3efbd', line: '#2b4720', ink: '#2b4720', title: '#3f9a32', tstroke: '#fff', burst: '#ffd24d',
+           aw1: '#e5574a', aw2: '#fffaf0', panel: '#fbfff6', tray: '#86c76f', cl: '#4c8a3a', s1: '#c6ebb2', s2: '#f3fcec', hole: '#2a4a22',
+           cream: '#f8fff1', numc: '#2f7326', rib: '#e5574a', ribText: '#fff', dash: 'rgba(63,154,50,.4)', red: '#e5574a'},
+  night:  {paper: '#2a2463', dot: 'rgba(255,255,255,.07)', sunA: '#363090', line: '#120f33', ink: '#2b2160', title: '#5b3fd6', tstroke: '#fff', burst: '#ffd84a',
+           aw1: '#ffd84a', aw2: '#4a3fb0', panel: '#fff8e8', tray: '#4c40b8', cl: '#2a2170', s1: '#c2b3ff', s2: '#f0ebff', hole: '#1c1650',
+           cream: '#fffaf0', numc: '#4a2fb0', rib: '#6c4dff', ribText: '#fff', dash: 'rgba(91,63,214,.4)', red: '#6c4dff'},
+  snack:  {paper: '#fff4cf', dot: 'rgba(91,50,18,.06)', sunA: '#ffe39a', line: '#5b3212', ink: '#5b3212', title: '#e8531d', tstroke: '#fff', burst: '#ffb02e',
+           aw1: '#e8531d', aw2: '#fff8ec', panel: '#fffdf4', tray: '#ffb347', cl: '#b8661c', s1: '#ffd98c', s2: '#fff6dc', hole: '#6b3a12',
+           cream: '#fffaf0', numc: '#c2410c', rib: '#e8531d', ribText: '#fff', dash: 'rgba(232,83,29,.4)', red: '#e8531d'},
+};
+const VAR_KEYS = [...new Set(Object.values(DRAWN).flatMap(Object.keys))];
+
+// 뾰족뾰족 모양 (제목 뒤 폭발 모양, 경품 딱지, 별)
+function spiky(n, inner){
+  const pts = [];
+  for (let i = 0; i < n * 2; i++){ const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? inner : 1;
+    pts.push(`${(50 + 50 * r * Math.cos(a)).toFixed(1)}% ${(50 + 50 * r * Math.sin(a)).toFixed(1)}%`); }
+  return `polygon(${pts.join(',')})`;
+}
+(function buildDeco(){
+  const d = $('deco');
+  d.querySelector('.burst div').style.clipPath = spiky(22, .8);
+  d.querySelector('.badge div').style.clipPath = spiky(14, .82);
+  [[46, 54, 54, 1], [996, 60, 48, 0], [100, 196, 30, 0], [956, 206, 36, 1], [44, 1318, 46, 0], [1000, 1326, 52, 1]]
+    .forEach(([x, y, sz, tw], i) => {
+      const w = document.createElement('div'); w.className = 'star outl' + (tw ? ' tw' : '');
+      w.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:none;animation-delay:${i * -.4}s`;
+      const st = document.createElement('div'); st.style.cssText = `position:absolute;inset:0;background:var(--burst);clip-path:${spiky(5, .45)}`;
+      w.appendChild(st); d.appendChild(w);
+    });
+})();
+function fitText(el, maxW, maxPx, minPx){
+  let fs = maxPx; el.style.fontSize = fs + 'px';
+  while (fs > minPx && el.offsetWidth > maxW){ fs -= 2; el.style.fontSize = fs + 'px'; }
+}
+let curDesign = '';
+function applyDesign(){
+  const d = (state && state.design) || {theme: 'bbangbu'};
+  const key = JSON.stringify(d);
+  if (key === curDesign) return;
+  curDesign = key;
+  const T = DRAWN[d.theme];
+  const rs = document.documentElement.style;
+  for (const k of VAR_KEYS) rs.removeProperty('--' + k);
+  stage.classList.toggle('drawn', !!T);
+  $('deco').hidden = !T;
+  if (!T) return;
+  for (const [k, v] of Object.entries(T)) rs.setProperty('--' + k, v);
+  $('dTitle').textContent = d.title || '';
+  fitText($('dTitle'), 740, 136, 60);
+  $('dSub').textContent = d.sub || '';
+  $('dFoot').hidden = !d.sub;
+  fitText($('dSub'), 660, 56, 30);
+  const L = $('slotL');
+  if (d.char){
+    L.innerHTML = '<img alt="">';
+    L.firstChild.src = `/mine/${encodeURIComponent(d.char)}?v=${d.v}`;
+  } else L.innerHTML = EMBLEM[d.theme] || '';
+  $('slotR').innerHTML = GIFT;
+}
+
 // ---- 화면 크기에 맞춰 판 크기 자동 조절 ----
 function fit(){ stage.style.transform = `scale(${Math.min(innerWidth / SW, innerHeight / SH)})`; }
 addEventListener('resize', fit); fit();
@@ -185,7 +361,8 @@ function renderPrizes(){
   if (!state) return;
   const box = $('prizeBox'); box.innerHTML = '';
   const n = Math.max(1, state.prizes.length);
-  const fs = Math.min(30, Math.floor(232 / n * .55));
+  const drawn = stage.classList.contains('drawn');   // 새 판은 경품 상자가 넓어서 글씨를 조금 더 키움
+  const fs = Math.min(drawn ? 34 : 30, Math.floor((drawn ? 222 : 232) / n * (drawn ? .6 : .55)));
   for (let i = 0; i < state.prizes.length; i++){
     const p = state.prizes[i];
     const used = state.cells.filter(c => c.p === i && revealed.has(c.n)).length;
@@ -221,7 +398,7 @@ function renderCells(){
   });
 }
 
-function render(){ if (!state) return; syncRevealed(); renderPrizes(); renderCells(); }
+function render(){ if (!state) return; applyDesign(); syncRevealed(); renderPrizes(); renderCells(); }
 
 // ---- 소리 (파일 없이 직접 만듦) ----
 let ac;
@@ -560,7 +737,7 @@ function connect(){
       state = m.state;
       if (!busy) render();
       else if (newBoard){ queue.length = 0; closeNow && closeNow(); }
-      else { syncRevealed(); renderPrizes(); }   // 뽑는 중에도 경품 수정은 바로 반영
+      else { applyDesign(); syncRevealed(); renderPrizes(); }   // 뽑는 중에도 경품·디자인 수정은 바로 반영
     }
     else if (m.type === 'pick'){ state = m.state; queue.push(m.pick); runQueue(); }
     else if (m.type === 'demo'){ if (state && state.prizes[m.p]){ queue.push({n: 0, p: m.p, by: '', demo: true}); runQueue(); } }
@@ -570,7 +747,7 @@ function connect(){
   es.onclose = () => setTimeout(connect, 2000);
 }
 connect();
-document.fonts && document.fonts.ready.then(render);
+document.fonts && document.fonts.ready.then(() => { curDesign = ''; render(); });   // 글꼴이 늦게 오면 글자 크기 다시 맞춤
 </script>
 </body>
 </html>

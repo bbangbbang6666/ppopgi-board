@@ -86,6 +86,33 @@ function newBoard(cfg) {
   };
 }
 
+// ---- 디자인 (관리 화면 '디자인' 칸) ----
+// bbangbu = 빵부기 원본 그림, 나머지는 방송 화면이 코드로 그리는 판 (제목·아래 글·캐릭터 사진을 바꿀 수 있음)
+const THEMES = ['bbangbu', 'sea', 'forest', 'night', 'snack'];
+const CUSTOM_DIR = path.join(DATA_DIR, 'custom');   // 방송인이 올린 캐릭터 사진
+const CHAR_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+function cleanDesign(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const ch = /^char\.(png|jpg|webp|gif)$/.test(d.char) && fs.existsSync(path.join(CUSTOM_DIR, d.char)) ? d.char : '';
+  return {
+    theme: THEMES.includes(d.theme) ? d.theme : 'bbangbu',
+    title: String(d.title ?? '행운의 뽑기판').replace(/\s+/g, ' ').trim().slice(0, 12),
+    sub: String(d.sub ?? '행운의 주인공은 누구?').replace(/\s+/g, ' ').trim().slice(0, 20),
+    char: ch,
+    v: ch ? (Number(d.v) || Date.now()) : 0,
+  };
+}
+function imageKind(buf) {   // 파일 앞부분으로 진짜 그림인지 확인
+  if (buf.length > 8 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return 'png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.length > 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  if (buf.length > 6 && buf.toString('latin1', 0, 4) === 'GIF8') return 'gif';
+  return null;
+}
+function removeChars() {
+  for (const e of Object.keys(CHAR_TYPES)) { try { fs.unlinkSync(path.join(CUSTOM_DIR, 'char.' + e)); } catch {} }
+}
+
 let state, saved = null;
 try { saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch {}
 try {
@@ -95,13 +122,14 @@ try {
   state.prizes = cleanPrizes(state.prizes || []);
 } catch {
   // 판 정보가 없거나 망가져도 SOOP 연결 설정·뽑기권·알림 기록은 살림
-  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed } : {};
+  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed, design: saved.design } : {};
   state = { ...newBoard(defaultConfig()), ...keep };
 }
 // 판을 새로 만들어도 남는 것: SOOP 연결 설정, 시청자 뽑기권, 알림 기록
 state.soop = { bjid: '', per: 10, on: false, ...(state.soop || {}) };
 state.tickets = state.tickets || {};
 state.feed = state.feed || [];
+state.design = cleanDesign(state.design);
 
 function save() {   // 다 쓴 뒤 바꿔 끼워서, 쓰는 도중 꺼져도 기록이 깨지지 않게
   const tmp = STATE_FILE + '.tmp';
@@ -210,21 +238,22 @@ const noTicketToastAt = new Map();
 
 const MAX_TICKETS = 1; // 한 사람이 가지고 있을 수 있는 뽑기권 (쌓아 두기 금지 → 받으면 바로 뽑기)
 
-function onBalloon({ id, nick, count }) {
+function onBalloon({ id, nick, count, mission }) {
   if (!id || !(count > 0)) return;
+  const what = mission ? '도전미션 별풍선' : '별풍선'; // 도전미션도 쏘는 순간 똑같이 인정
   if (count !== per()) { // 정확히 N개만 인정. 나눠 쏘기(5+5)·더 많이 쏘기(20)는 뽑기권 없음
-    feed(`${nick}님 별풍선 ${count}개 → 정확히 ${per()}개가 아니라서 뽑기권 없음`);
+    feed(`${nick}님 ${what} ${count}개 → 정확히 ${per()}개가 아니라서 뽑기권 없음`);
     return changed();
   }
   const u = state.tickets[id] || (state.tickets[id] = { nick, t: 0, b: 0 });
   u.nick = nick; u.b = 0;
   if (u.t >= MAX_TICKETS) {
-    feed(`${nick}님 별풍선 ${count}개 → 이미 뽑기권이 있어서 더 안 줌`);
+    feed(`${nick}님 ${what} ${count}개 → 이미 뽑기권이 있어서 더 안 줌`);
     toast(`${nick}님은 이미 뽑기권이 있어요! 먼저 채팅에 !번호 를 쳐 주세요`);
     return changed();
   }
   u.t += 1;
-  feed(`${nick}님 별풍선 ${count}개 → 뽑기권 1장`);
+  feed(`${nick}님 ${what} ${count}개 → 뽑기권 1장`);
   toast(`${nick}님 뽑기권 1장! 바로 채팅에 !번호 를 쳐 주세요`);
   changed();
 }
@@ -288,7 +317,9 @@ function sendFile(res, file, type) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+function safeDecode(s) { try { return decodeURIComponent(s); } catch { return ''; } }   // 깨진 주소에 서버가 꺼지지 않게
+
+async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
@@ -296,7 +327,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && p === '/overlay') return sendFile(res, 'overlay.html', 'text/html');
   if (req.method === 'GET' && p === '/api/state') return send(res, 200, state);
   if (req.method === 'GET' && p.startsWith('/assets/')) {
-    const name = path.basename(decodeURIComponent(p));
+    const name = path.basename(safeDecode(p));
     const types = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' };
     const type = types[path.extname(name).toLowerCase()];
     if (!type) { res.writeHead(404); return res.end(); }
@@ -307,8 +338,46 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  if (req.method === 'GET' && p.startsWith('/mine/')) {   // 방송인이 올린 캐릭터 사진
+    const name = path.basename(safeDecode(p));
+    const m = /^char\.(png|jpg|webp|gif)$/.exec(name);
+    if (!m) { res.writeHead(404); return res.end(); }
+    return fs.readFile(path.join(CUSTOM_DIR, name), (err, buf) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': CHAR_TYPES[m[1]], 'Cache-Control': 'max-age=60' });
+      res.end(buf);
+    });
+  }
+
   if (req.method !== 'POST') { res.writeHead(404); return res.end('없음'); }
+
+  if (p === '/api/char') {   // 캐릭터 사진 올리기 (그림 파일을 그대로 받음, 5MB까지)
+    const chunks = []; let size = 0, tooBig = false;
+    for await (const c of req) { size += c.length; if (size > 5 * 1024 * 1024) { tooBig = true; break; } chunks.push(c); }
+    if (tooBig) return send(res, 400, { error: '사진이 너무 커요. 5MB보다 작은 사진을 올려 주세요.' });
+    const buf = Buffer.concat(chunks);
+    const kind = imageKind(buf);
+    if (!kind) return send(res, 400, { error: 'PNG·JPG·WEBP·GIF 그림만 올릴 수 있어요.' });
+    try {
+      fs.mkdirSync(CUSTOM_DIR, { recursive: true });
+      removeChars();
+      fs.writeFileSync(path.join(CUSTOM_DIR, 'char.' + kind), buf);
+    } catch (e) { return send(res, 500, { error: '사진을 저장하지 못했어요: ' + e.message }); }
+    state.design = cleanDesign({ ...state.design, char: 'char.' + kind, v: Date.now() });
+    changed();
+    return send(res, 200, { ok: true });
+  }
+
   const body = await readBody(req);
+
+  if (p === '/api/design') {   // 디자인 바꾸기 (방송 화면에 바로 반영)
+    const next = { ...state.design };
+    for (const k of ['theme', 'title', 'sub']) if (body[k] !== undefined) next[k] = body[k];
+    if (body.removeChar) { removeChars(); next.char = ''; }
+    state.design = cleanDesign(next);
+    changed();
+    return send(res, 200, { ok: true, design: state.design });
+  }
 
   if (p === '/api/pick') {
     const r = doPick(body.n != null ? body.n : null, body.name);
@@ -340,7 +409,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/new') {
     let board;
     try { board = newBoard(body.config); } catch (e) { return send(res, 400, { error: e.message }); }
-    state = { ...board, soop: state.soop, tickets: state.tickets, feed: state.feed };
+    state = { ...board, soop: state.soop, tickets: state.tickets, feed: state.feed, design: state.design };
     changed();
     return send(res, 200, { ok: true });
   }
@@ -376,12 +445,20 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/fake') { // 시험용: 진짜 방송 없이 별풍선·채팅 흉내
     const id = String(body.id || 'test').trim().toLowerCase();
     const nick = String(body.nick || id).slice(0, 20);
-    if (body.kind === 'balloon') onBalloon({ id, nick, count: clampInt(body.count, 1, 100000, 10) });
+    if (body.kind === 'balloon' || body.kind === 'mission') onBalloon({ id, nick, count: clampInt(body.count, 1, 100000, 10), mission: body.kind === 'mission' });
     else onChat({ id, nick, msg: String(body.msg || '').trim() });
     return send(res, 200, { ok: true });
   }
 
   res.writeHead(404); res.end('없음');
+}
+
+// 요청 하나에서 생각 못 한 오류가 나도 뽑기판(서버)은 꺼지지 않게
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    console.log('  [오류] ' + req.method + ' ' + req.url + ' : ' + (e && e.message));
+    try { if (!res.headersSent) res.writeHead(500); res.end(); } catch {}
+  });
 });
 
 server.on('upgrade', (req, sock) => {

@@ -1,5 +1,5 @@
 // SOOP 방송 채팅을 읽기만 하는 작은 연결기 (설치할 것 없음)
-// - 별풍선(0018)과 일반 채팅(0005)만 꺼내서 알려 줍니다.
+// - 별풍선(0018), 도전미션 별풍선(0121), 일반 채팅(0005)만 꺼내서 알려 줍니다.
 // - 채팅을 보내지는 않습니다. 시청자처럼 이름 없이 들어가서 읽기만 합니다.
 // - SOOP 공식 사양이 아니라 공개된 분석 자료를 따른 것이라, SOOP가 바꾸면 고쳐야 할 수 있습니다.
 const tls = require('tls');
@@ -180,6 +180,15 @@ class SoopChat extends EventEmitter {
           const f = p.fields;
           const count = Number(f[3]);
           if (f.length >= 4 && count > 0) this.emit('balloon', { id: cleanId(f[1]), nick: f[2] || f[1], count });
+        } else if (p.op === '0121') { // 도전미션·대결미션 (안에 JSON이 들어 있음). 도전미션 후원만 씀
+          const raw = p.fields.find((s) => s.trim().startsWith('{'));
+          let j = null;
+          try { j = raw && JSON.parse(raw); } catch {}
+          const other = j && j.bj_id && cleanId(j.bj_id).toLowerCase() !== this.bjid;   // 합방 때 다른 방송인 쪽 미션은 무시
+          if (j && !other && String(j.type).toUpperCase() === 'CHALLENGE_GIFT') {
+            const count = Number(j.gift_count);
+            if (j.user_id && count > 0) this.emit('balloon', { id: cleanId(j.user_id), nick: j.user_nick || j.user_id, count, mission: true });
+          }
         } else if (p.op === '0088') {
           this.sock = null; sock.close();
           this.retry(30, '방송이 끝남');

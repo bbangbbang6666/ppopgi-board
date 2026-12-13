@@ -6,7 +6,7 @@ const crypto = require('crypto');
 
 const DIR = path.join(__dirname, '..');
 // 받는 분 컴퓨터로 보내지 않는 것
-const SKIP_TOP = new Set(['.git', 'tools', '이전버전', 'manifest.json', 'state.json', '시작.bat', '.gitignore', '.gitattributes', 'README.md', 'app']);
+const SKIP_TOP = new Set(['.git', 'tools', '이전버전', 'manifest.json', 'state.json', '시작.bat', '.gitignore', '.gitattributes', 'README.md', 'app', 'custom']);
 const SKIP_PATH = new Set(['node/node.exe']);
 
 function walk(rel = ''){

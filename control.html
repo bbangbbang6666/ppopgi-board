@@ -44,6 +44,20 @@
     background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/24px 24px}
   label.chk{display:flex;gap:6px;align-items:center;color:var(--sub)}
   .ver{font-size:14px;opacity:.85}
+  .themes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  @media (max-width:560px){.themes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .theme{padding:6px;border-radius:12px;background:#f6ecdc;border:3px solid transparent;display:flex;flex-direction:column;gap:5px;align-items:stretch;font-size:15px}
+  .theme.on{border-color:var(--red);background:#ffe9e0}
+  .th{aspect-ratio:1087/1447;border-radius:8px;position:relative;overflow:hidden;border:2px solid rgba(0,0,0,.25)}
+  .th .tb{position:absolute;left:14%;right:14%;top:7%;height:11%;border-radius:999px}
+  .th .tp{position:absolute;left:28%;right:28%;top:22%;height:16%;border-radius:6px}
+  .th .tg{position:absolute;left:5%;right:5%;top:42%;height:46%;border-radius:6px}
+  .th .tr{position:absolute;left:22%;right:22%;top:91%;height:5%;border-radius:3px}
+  .dz{margin-top:12px;display:grid;gap:10px}
+  .dz[disabled]{opacity:.45}
+  .dz label{display:flex;gap:8px;align-items:center}
+  .dz label input{flex:1}
+  .charpv{width:54px;height:54px;object-fit:contain;border-radius:8px;background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/12px 12px}
   #newer{background:#fff3c4;color:#5a2229;border-bottom:3px solid #f0c040;padding:10px 20px;font-size:17px}
 </style>
 </head>
@@ -68,7 +82,7 @@
         <button id="linkOff">끊기</button>
         <span><span class="dot" id="ldot"></span><span id="lstat">꺼짐</span></span>
       </div>
-      <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면 뽑기권 1장을 받고, 채팅에 <b>!17</b> 을 치면 17번이 뜯깁니다. <b>!뽑기</b> 는 아무 칸이나 뜯습니다.<br>
+      <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면(도전미션으로 쏴도 똑같아요) 뽑기권 1장을 받고, 채팅에 <b>!17</b> 을 치면 17번이 뜯깁니다. <b>!뽑기</b> 는 아무 칸이나 뜯습니다.<br>
         뽑기권은 한 사람당 1장까지만 가질 수 있어서, 받으면 바로 뽑아야 합니다. 나눠 쏘기(5개+5개)나 다른 개수(20개 등)는 뽑기권이 생기지 않습니다.<br>
         이미 뜯은 번호를 치면 뽑기권은 그대로 남습니다.</p>
       <div class="msg" id="msg3"></div>
@@ -85,6 +99,7 @@
         <div class="row" style="margin-top:8px">
           <input id="fcount" type="number" value="10" style="width:80px">
           <button id="fball">가짜 별풍선 쏘기</button>
+          <button id="fmis">가짜 도전미션 쏘기</button>
           <input id="fmsg" value="!17" style="width:90px">
           <button id="fchat">가짜 채팅 치기</button>
         </div>
@@ -92,7 +107,7 @@
           <button id="demo1">🎆 1등 연출 보기</button>
           <button id="demo2">✨ 2등 연출 보기</button>
         </div>
-        <p class="hint">가짜 별풍선·채팅은 위 아이디/닉네임으로 보냅니다. 방송 전에 연출을 확인할 때 쓰세요.<br>
+        <p class="hint">가짜 별풍선·도전미션·채팅은 위 아이디/닉네임으로 보냅니다. 방송 전에 연출을 확인할 때 쓰세요.<br>
           1등·2등 연출 보기는 판을 뜯지 않고 연출만 보여 줍니다. 방송 화면에도 그대로 나오니 방송 전에 눌러 보세요.</p>
       </details>
     </section>
@@ -115,7 +130,7 @@
 
     <section>
       <h2>경품 <span id="saved" style="font-size:15px;color:var(--ok)"></span></h2>
-      <p class="hint" style="margin:0">여기서 고치면 <b>방송 화면에 바로</b> 반영됩니다. 판은 빵부기 그림에 맞춰 70칸(10×7)입니다.<br>
+      <p class="hint" style="margin:0">여기서 고치면 <b>방송 화면에 바로</b> 반영됩니다. 판은 70칸(10×7)입니다.<br>
         개수를 바꾸거나 줄을 더하고 빼면 <b>아직 안 뜯은 칸만</b> 다시 섞입니다. 이미 뜯은 칸은 그대로입니다.</p>
       <table class="pz" style="margin-top:12px">
         <thead><tr style="color:var(--sub);font-size:15px"><td>등수</td><td>상품</td><td>개수</td><td>색</td><td></td></tr></thead>
@@ -132,6 +147,23 @@
   </div>
 
   <div style="display:flex;flex-direction:column;gap:16px">
+    <section>
+      <h2>디자인 <span id="dsaved" style="font-size:15px;color:var(--ok)"></span></h2>
+      <div class="themes" id="themes"></div>
+      <fieldset class="dz" id="dz" style="border:0;padding:0;margin-top:12px">
+        <label>판 제목 <input id="dtitle" maxlength="12" placeholder="예: 행운의 뽑기판"></label>
+        <label>아래 글 <input id="dsub" maxlength="20" placeholder="예: 행운의 주인공은 누구?"></label>
+        <div class="row">
+          <span>캐릭터 사진</span>
+          <img class="charpv" id="charpv" alt="" hidden>
+          <button id="charup">사진 올리기</button>
+          <button id="charrm" hidden>사진 빼기</button>
+          <input type="file" id="charfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </div>
+      </fieldset>
+      <p class="hint" id="dhint"></p>
+      <div class="msg" id="msg4"></div>
+    </section>
     <section>
       <h2>방송 화면 미리 보기</h2>
       <iframe id="pv" title="방송 화면 미리 보기"></iframe>
@@ -311,9 +343,76 @@ $('per').onchange = () => api('/api/soop', {bjid: $('bjid').value, per: Number($
 const tester = () => ({id: $('tid').value.trim() || 'test', nick: $('tnick').value.trim() || '시험시청자'});
 $('tgive').onclick = () => api('/api/ticket', {...tester(), delta: 1}).catch(e => say('msg3', e.message));
 $('fball').onclick = () => api('/api/fake', {...tester(), kind: 'balloon', count: Number($('fcount').value) || 10});
+$('fmis').onclick = () => api('/api/fake', {...tester(), kind: 'mission', count: Number($('fcount').value) || 10});
 $('demo1').onclick = () => api('/api/demo', {p: 0});
 $('demo2').onclick = () => api('/api/demo', {p: 1});
 $('fchat').onclick = () => api('/api/fake', {...tester(), kind: 'chat', msg: $('fmsg').value});
+
+// ---- 디자인 ----
+const THEMES = [
+  {id: 'bbangbu', name: '빵부기 원본'},
+  {id: 'sea', name: '푸른 바다', c: {paper: '#e3f4ff', title: '#1f78d6', panel: '#f5fbff', tray: '#5aaee6', s1: '#a6daf7', s2: '#e9f7ff', rib: '#2f8fe0'}},
+  {id: 'forest', name: '초록 숲', c: {paper: '#eef9e4', title: '#3f9a32', panel: '#fbfff6', tray: '#86c76f', s1: '#c6ebb2', s2: '#f3fcec', rib: '#e5574a'}},
+  {id: 'night', name: '밤하늘', c: {paper: '#2a2463', title: '#ffd84a', panel: '#fff8e8', tray: '#4c40b8', s1: '#c2b3ff', s2: '#f0ebff', rib: '#6c4dff'}},
+  {id: 'snack', name: '분식집', c: {paper: '#fff4cf', title: '#e8531d', panel: '#fffdf4', tray: '#ffb347', s1: '#ffd98c', s2: '#fff6dc', rib: '#e8531d'}},
+];
+(function buildThemes(){
+  for (const t of THEMES){
+    const b = document.createElement('button'); b.className = 'theme'; b.dataset.id = t.id;
+    const th = document.createElement('div'); th.className = 'th';
+    if (t.c){
+      th.style.background = t.c.paper;
+      th.innerHTML = `<div class="tb" style="background:${t.c.title}"></div><div class="tp" style="background:${t.c.panel}"></div>
+        <div class="tg" style="background:repeating-linear-gradient(-45deg,${t.c.s1} 0 3px,${t.c.s2} 3px 6px);box-shadow:0 0 0 3px ${t.c.tray}"></div>
+        <div class="tr" style="background:${t.c.rib}"></div>`;
+    } else th.style.background = 'url(/assets/board.webp) center/cover';
+    const nm = document.createElement('span'); nm.textContent = t.name;
+    b.append(th, nm);
+    b.onclick = () => setDesign({theme: t.id});
+    $('themes').appendChild(b);
+  }
+})();
+async function setDesign(part){
+  say('msg4'); $('dsaved').textContent = '';
+  try { await api('/api/design', part); $('dsaved').textContent = '✓ 방송에 반영됨'; }
+  catch (e) { say('msg4', e.message); }
+}
+let dTimer = null;
+function designSoon(){
+  clearTimeout(dTimer); $('dsaved').textContent = '';
+  dTimer = setTimeout(() => { dTimer = null; setDesign({title: $('dtitle').value, sub: $('dsub').value}); }, 500);
+}
+$('dtitle').oninput = designSoon; $('dsub').oninput = designSoon;
+$('charup').onclick = () => $('charfile').click();
+$('charfile').onchange = async () => {
+  const f = $('charfile').files[0]; $('charfile').value = '';
+  if (!f) return;
+  say('msg4');
+  if (f.size > 5 * 1024 * 1024) return say('msg4', '사진이 너무 커요. 5MB보다 작은 사진을 올려 주세요.');
+  try {
+    const r = await fetch('/api/char', {method: 'POST', headers: {'Content-Type': f.type || 'application/octet-stream'}, body: f});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || '사진을 올리지 못했어요.');
+    $('dsaved').textContent = '✓ 사진을 넣었어요';
+  } catch (e) { say('msg4', e.message); }
+};
+$('charrm').onclick = () => setDesign({removeChar: true});
+function renderDesign(){
+  const d = state.design || {theme: 'bbangbu'};
+  for (const b of $('themes').children) b.classList.toggle('on', b.dataset.id === d.theme);
+  const orig = d.theme === 'bbangbu';
+  $('dz').disabled = orig;
+  $('dhint').innerHTML = orig
+    ? '빵부기 원본은 원본 그림이라 제목·사진을 바꿀 수 없어요. 다른 판을 고르면 제목·아래 글·캐릭터 사진을 바꿀 수 있어요.'
+    : '판을 누르면 방송 화면이 바로 바뀌어요. 캐릭터 사진은 경품 판 왼쪽에 들어가요. 배경이 투명한 PNG 그림이 가장 예뻐요. (5MB까지)';
+  if (!dTimer){
+    if (document.activeElement !== $('dtitle')) $('dtitle').value = d.title || '';
+    if (document.activeElement !== $('dsub')) $('dsub').value = d.sub || '';
+  }
+  $('charpv').hidden = !d.char; $('charrm').hidden = !d.char;
+  if (d.char){ const src = `/mine/${encodeURIComponent(d.char)}?v=${d.v}`; if ($('charpv').getAttribute('src') !== src) $('charpv').src = src; }
+  $('charup').textContent = d.char ? '다른 사진으로' : '사진 올리기';
+}
 
 // ---- 버전 · 새 버전 알림 ----
 function renderApp(a){
@@ -335,7 +434,7 @@ function connect(){
     if (m.app) renderApp(m.app);
     if (m.state){
       const first = !state || state.id !== m.state.id;
-      state = m.state; renderMini(); renderLog(); renderTickets(); renderFeed();
+      state = m.state; renderMini(); renderLog(); renderTickets(); renderFeed(); renderDesign();
       if (first && formBoard !== state.id){ formBoard = state.id; fillForm(); }
       else if (!liveTimer && !$('pz').contains(document.activeElement)){
         // 다른 관리 창에서 고친 경품도 여기 칸에 맞춰 줌 (입력 중일 때는 건드리지 않음)
