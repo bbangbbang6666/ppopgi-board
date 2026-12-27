@@ -1,15 +1,15 @@
 {
- "version": 5,
- "date": "2026-12-13",
- "note": "디자인 바꾸기 칸(판 5종·제목·캐릭터 사진), 도전미션 별풍선도 뽑기권, 서버 꺼짐 버그 수정",
+ "version": 6,
+ "date": "2026-12-27",
+ "note": "관리 화면 업데이트 버튼, 도전미션 개수 따로 정하기, 더 두근두근한 뽑기 연출",
  "files": {
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
    "size": 385802
   },
   "control.html": {
-   "sha256": "a78f3d2c205bce75bacc0b116871e1e538998f60ba8bff146112a8e76ee81a3c",
-   "size": 24781
+   "sha256": "e32b194332acdadf8f25ec136db01acaabd6d28e2314c3ff68c07fdd33928813",
+   "size": 28769
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -20,24 +20,24 @@
    "size": 1423
   },
   "overlay.html": {
-   "sha256": "ebed92c2179351602fe3f612477c51de0a1579947de4aa6d57643917a2c3921d",
-   "size": 49151
+   "sha256": "ade0a9f9b8ee98f16eb415dc8adb945b74e711adbc0a5a45f3c129ed24037664",
+   "size": 56383
   },
   "server.js": {
-   "sha256": "bf33723c3194e16829b218cae7716c5cdb52c63a239bed45088571a10abf23cd",
-   "size": 22343
+   "sha256": "275da59c64ab6684dd181cc45cddcc7723f9ee135832a90d3976b33c0505bb23",
+   "size": 27707
   },
   "soop.js": {
    "sha256": "a1db2f63177a9e1a041bd0b52651b28c24fa91937774394e57f2ac2866c7262b",
    "size": 9489
   },
   "updater.js": {
-   "sha256": "ac19838807bfb043ead7b1a652b036fc2245fe3b8544276958a864465f3c9c89",
-   "size": 5212
+   "sha256": "c979fe0f9e708ef20cfb65e060f1027b45d07ce080a0ca6ab391324b2c11332f",
+   "size": 7705
   },
   "사용법.txt": {
-   "sha256": "1570bc22c4fd8c372e410cfd8d99ac56ced6822fe55134342266a5280a25ac63",
-   "size": 4250
+   "sha256": "26e7a400d24c86786255a8e1c9e76f62ec2d88921a7b485f7165d3673d9fcbb3",
+   "size": 4491
   },
   "설명서.html": {
    "sha256": "1a63d99d0f3881f870d4dbe2ce4cf4db0fd2d32e51f1b4890edf24786fa6afa4",

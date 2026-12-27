@@ -54,8 +54,6 @@
     clip-path:polygon(0 0,100% 0,100% 55%,90% 100%,80% 40%,68% 90%,55% 35%,42% 95%,30% 45%,18% 100%,8% 50%,0 85%)}
   .cell .res{font-size:30px;color:#f3c9cc;opacity:.75;margin-top:12px}
   .cell .res.win{color:#fff;opacity:1;padding:1px 9px;border-radius:999px;font-size:26px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
-  .cell.hot{animation:wiggle .09s linear infinite;z-index:3;box-shadow:0 10px 18px rgba(0,0,0,.35)}
-  @keyframes wiggle{0%{transform:rotate(-6deg) scale(1.15)}50%{transform:rotate(6deg) scale(1.15)}100%{transform:rotate(-6deg) scale(1.15)}}
 
   /* ---------- 뽑은 종이 ---------- */
   #fx{position:absolute;inset:0;pointer-events:none;z-index:20}
@@ -72,13 +70,31 @@
     border:7px solid var(--line);border-bottom:0;border-radius:30px 30px 0 0;background:var(--s2)}
   .front .bign{font-family:'Black Han Sans';font-size:150px;line-height:1;color:var(--numc);-webkit-text-stroke:14px #fff;paint-order:stroke fill}
   .front .q{font-size:40px;color:var(--ink);background:rgba(255,255,255,.75);border-radius:999px;padding:2px 20px;margin-top:8px}
-  .back{transform:rotateY(180deg);background:var(--cream);
+  .back{visibility:hidden;background:var(--cream);
     background-image:repeating-linear-gradient(0deg,transparent 0 46px,rgba(216,67,77,.13) 46px 48px)}
   .back .lbl{font-size:30px;opacity:.7}
   .back .big{font-family:'Black Han Sans','Jua';font-size:150px;line-height:1.05;-webkit-text-stroke:10px #fff;paint-order:stroke fill}
   .back .item{font-family:'Black Han Sans','Jua';font-size:46px;margin-top:6px;padding:0 20px;text-align:center;word-break:keep-all;line-height:1.15}
   .back .stamp{position:absolute;right:18px;top:18px;transform:rotate(14deg);font-family:'Black Han Sans';
     font-size:46px;border:6px solid currentColor;border-radius:14px;padding:0 12px}
+  .paper.shown .back{visibility:visible}
+  .paper.shown .front,.paper.shown .under,.paper.shown .flap{display:none}
+  /* 뜯는 동안 틈으로 새는 빛. 결과 글자는 다 뜯기 전까지 안 보임 */
+  .under{position:absolute;inset:0;border-radius:26px;border:7px solid var(--line);overflow:hidden;
+    background:radial-gradient(circle at 50% 30%,#fff 0,var(--lt,#fff3d6) 45%,var(--lt2,#e9cfa4) 100%);
+    box-shadow:0 12px 0 rgba(0,0,0,.25),0 24px 50px rgba(0,0,0,.45);transition:background .2s}
+  .under::before{content:"";position:absolute;left:50%;top:30%;width:1000px;height:1000px;margin:-500px 0 0 -500px;
+    background:repeating-conic-gradient(rgba(255,255,255,.75) 0 8deg,transparent 8deg 20deg);animation:jspin 7s linear infinite}
+  .under.t1{--lt:#ffd447;--lt2:#ff9d1f}.under.t2{--lt:#ff9fd4;--lt2:#c65cff}
+  .leak{position:absolute;left:50%;top:18%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,var(--lk,rgba(255,244,214,.85)) 0,transparent 62%);opacity:0;transform:scale(.4)}
+  .leak.t1{--lk:rgba(255,206,60,1)}.leak.t2{--lk:rgba(255,130,210,.95)}
+  .flap{position:absolute;left:-8px;right:-8px;top:0;height:64px;margin-top:-40px;opacity:0;
+    background:linear-gradient(#d9c9b4,#fffdf6 45%,#efe2cc 80%,rgba(0,0,0,.25));
+    clip-path:polygon(0 30%,8% 8%,17% 26%,27% 4%,38% 24%,49% 6%,60% 28%,71% 5%,82% 25%,92% 8%,100% 26%,100% 88%,0 100%)}
+  .nextup{position:absolute;left:50%;top:1326px;transform:translateX(-50%);z-index:31;white-space:nowrap;opacity:0;
+    background:#fff6d6;color:var(--ink);font-size:34px;padding:6px 26px;border-radius:999px;border:4px solid var(--line)}
+  .nextup b{font-weight:normal;color:#d8232f}
   .back.lose .big{color:#8d7b7d}
   .back.lose .item{color:#9a8a8b}
   .namebar{position:absolute;left:50%;top:1200px;transform:translateX(-50%);z-index:31;white-space:nowrap;
@@ -191,7 +207,6 @@
   #stage.drawn .cell:not(.open)::after{content:"";position:absolute;left:50%;bottom:-3px;width:28px;height:13px;margin-left:-14px;
     box-sizing:border-box;border:3px solid var(--cl);border-bottom:0;border-radius:14px 14px 0 0;background:var(--tray)}
   #stage.drawn .cell.open{background:var(--hole)!important;border-color:var(--line)}
-  #stage.drawn .cell.hot{box-shadow:0 10px 18px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -419,9 +434,13 @@ function tone(freq, dur, when = 0, type = 'square', vol = .12, to = null){
   const g = a.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
 }
-const sRip = () => { for (let i = 0; i < 7; i++) noise(.05 + Math.random() * .06, 1800 + Math.random() * 3000, .9, i * .04 + Math.random() * .02); };
+const sRipAt = (k) => {   // 뜯을 때마다 소리가 한 단계씩 높아짐 (k = 0, 1, 2)
+  for (let i = 0; i < 5 + k * 2; i++) noise(.04 + Math.random() * .05, 1500 + k * 900 + Math.random() * 2200, .75 + k * .12, i * .032);
+  tone(330 * Math.pow(1.335, k), .16, .02, 'triangle', .1, 440 * Math.pow(1.335, k));
+};
+const sPluck = () => { tone(260, .09, 0, 'sine', .3, 980); noise(.05, 2600, .4, .02, 2); };
+const sHeart = (v = .5) => { tone(74, .13, 0, 'sine', v, 44); tone(66, .15, .14, 'sine', v * .75, 38); };
 const sWhoosh = () => noise(.45, 900, .5, 0, .6);
-function sDrum(sec){ const n = Math.floor(sec / .055); for (let i = 0; i < n; i++) noise(.05, 180, .25 + .6 * i / n, i * .055, 2); }
 function sWin(top){
   const seq = top ? [523,659,784,1047,784,1047,1319] : [523,659,784,1047];
   seq.forEach((f, i) => tone(f, .22, i * .11, 'square', .1));
@@ -634,16 +653,56 @@ function waitHold(ms){ return new Promise(r => { const t = setTimeout(r, ms); cl
 const PW = 460, PH = 440, PX = (SW - PW) / 2, PY = 690;
 
 const SPD = 0.9;   // 뽑기 연출 빠르기 (1 = 원래, 0.9 = 10% 빠르게)
+const TEASE = 1500;   // 1등·2등일 때 뜯다 말고 더 끄는 시간
+
+// 종이를 위에서 아래로 뜯은 모양 (y = 어디까지 뜯겼는지 %). 가장자리는 삐뚤빼뚤
+function tearShape(y, jag){
+  const top = jag.map((j, i) => `${(i / (jag.length - 1) * 104 - 2).toFixed(1)}% ${(y + (y > 0 ? j : -6)).toFixed(1)}%`);
+  return `polygon(${top.join(',')},102% 112%,-2% 112%)`;
+}
+// 지금 화면에 보이는 것만으로 남은 경품을 셈 (밀려 있는 다음 뽑기 결과를 미리 알려 주지 않게)
+function nextUp(){
+  const cells = state.cells.length - revealed.size - torn.size;
+  if (cells <= 0) return ['마지막 칸까지 다 뜯었어요!'];
+  for (let i = 0; i < state.prizes.length; i++){
+    const left = state.prizes[i].count - state.cells.filter(c => c.p === i && revealed.has(c.n)).length;
+    if (left > 0) return [`${state.prizes[i].name} 아직 ${left}개!`, ` 남은 칸 ${cells}`];
+  }
+  return ['경품이 모두 나왔어요', ` 남은 칸 ${cells}`];
+}
+// 3등 이하 당첨: 경품 색 고리·반짝 번쩍·양옆 꽃가루 (1등·2등보다는 작게)
+function smallWin(prize){
+  const box = mk('jp', stage, `--g1:${prize.color}`), fl = mk('flash', stage);
+  fl.animate([{opacity: .6}, {opacity: 0}], {duration: 350, easing: 'ease-out', fill: 'forwards'}).finished.then(() => fl.remove());
+  [0, 160].forEach(d => mk('ring', box).animate([{transform: 'scale(.4)', opacity: 1}, {transform: 'scale(2.6)', opacity: 0}],
+    {duration: 800, delay: d, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both'}));
+  for (let i = 0; i < 9; i++){
+    const g = i / 9 * Math.PI * 2, sz = rnd(40, 75);
+    mk('spark', box, `left:${CX + Math.cos(g) * 330}px;top:${910 + Math.sin(g) * 300}px;width:${sz}px;height:${sz}px;margin:${-sz / 2}px 0 0 ${-sz / 2}px;animation-delay:${rnd(0, .8)}s`);
+  }
+  const colors = [prize.color, '#ffd86b', '#ffffff', '#ff8fb1', '#9be3a8'];
+  tone(150, .45, 0, 'sine', .5, 42); sWin(false);
+  confetti(colors, false);
+  const t = setTimeout(() => { confetti(colors, false, 40, 1380, .8, 10); confetti(colors, false, SW - 40, 1380, .8, -10); }, 220);
+  for (let i = 0; i < 8; i++) setTimeout(() => rain('star', colors), i * 90);
+  return () => { clearTimeout(t); box.animate([{opacity: 1}, {opacity: 0}], {duration: 300, fill: 'forwards'}).finished.then(() => box.remove()); };
+}
+
 async function playPick(pick){
   const cellEl = $('c' + pick.n);
   const prize = pick.p >= 0 ? state.prizes[pick.p] : null;
-  const top = prize && pick.p === 0;
   const tier = !prize ? 0 : pick.p === 0 ? 1 : pick.p === 1 ? 2 : 0;   // 1등·2등은 대박 연출
-  let stopJackpot = null;
-  // 1) 칸이 들썩들썩
-  if (cellEl){ cellEl.classList.add('hot'); sRip(); await sleep(650 * SPD); }
+  let stopWin = null;
+  // 1) 칸이 꾹 눌렸다가 뽁! 하고 튀어나옴
+  if (cellEl){
+    cellEl.style.zIndex = 3;
+    tone(150, .16, 0, 'sine', .22, 95);
+    await cellEl.animate([{transform: 'scale(1)'}, {transform: 'scale(.78)', offset: .4}, {transform: 'scale(.76) rotate(-3deg)', offset: .6}, {transform: 'scale(.78) rotate(3deg)', offset: .78}, {transform: 'scale(1.34)'}],
+      {duration: 430 * SPD, easing: 'ease-out'}).finished;
+    sPluck();
+  }
 
-  // 2) 칸에서 종이가 뜯겨 가운데로
+  // 2) 종이가 가운데로 날아옴
   const idx = state.cells.findIndex(c => c.n === pick.n);
   const from = rectOf(Math.max(0, idx), state.cols);
   if (!pick.demo){ torn.add(pick.n); render(); }
@@ -651,40 +710,75 @@ async function playPick(pick){
 
   const fly = document.createElement('div'); fly.className = 'fly';
   fly.style.cssText = `left:${PX}px;top:${PY}px;width:${PW}px;height:${PH}px`;
-  fly.innerHTML = `<div class="paper">
-      <div class="face front"><div class="bign">${pick.demo ? '?' : pick.n}</div><div class="q">두근두근…</div></div>
+  fly.innerHTML = `<div class="leak"></div><div class="paper">
+      <div class="under"></div>
       <div class="face back ${prize ? '' : 'lose'}">
         <div class="lbl">${pick.demo ? '연출 미리 보기' : pick.n + '번 결과'}</div>
         <div class="big"></div><div class="item"></div>
         ${prize ? '<div class="stamp">당첨!</div>' : ''}
-      </div></div>`;
-  const big = fly.querySelector('.big'), item = fly.querySelector('.item');
-  if (prize){ big.textContent = prize.name; big.style.color = prize.color; item.textContent = prize.item || ''; fly.querySelector('.stamp').style.color = prize.color; }
+      </div>
+      <div class="face front"><div class="bign">${pick.demo ? '?' : pick.n}</div><div class="q">두근두근…</div></div>
+      <div class="flap"></div></div>`;
+  const q = sel => fly.querySelector(sel);
+  const big = q('.big'), item = q('.item');
+  if (prize){ big.textContent = prize.name; big.style.color = prize.color; item.textContent = prize.item || ''; q('.stamp').style.color = prize.color; }
   else { big.textContent = '꽝'; item.textContent = '다음 기회에~'; }
   stage.appendChild(fly);
-  const paper = fly.querySelector('.paper');
+  const paper = q('.paper'), front = q('.front'), flap = q('.flap'), leak = q('.leak'), under = q('.under');
   sWhoosh();
   await fly.animate([
     {transform: `translate(${from.x - PX}px,${from.y - PY}px) scale(${from.w / PW},${from.h / PH})`, transformOrigin: '0 0'},
     {transform: `translate(${(from.x - PX) * .4}px,${(from.y - PY) * .4 - 140}px) scale(.7) rotate(-14deg)`, transformOrigin: '0 0', offset: .55},
     {transform: 'translate(0,0) scale(1) rotate(0deg)', transformOrigin: '0 0'}
-  ], {duration: 700 * SPD, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards'}).finished;
+  ], {duration: 560 * SPD, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards'}).finished;
 
-  // 3) 두구두구
-  sDrum(1.3 * SPD);
-  await paper.animate([{transform: 'rotate(-3deg)'}, {transform: 'rotate(3deg)'}],
-    {duration: 90 * SPD, iterations: 14, direction: 'alternate'}).finished;
+  // 3) 찌익, 찌익… 조금씩 뜯음. 틈으로 빛이 새고, 뜯을수록 커짐
+  let at = 0, jag = Array.from({length: 13}, () => 0);
+  const tear = async (to, ms, k) => {
+    const next = jag.map(() => rnd(-3.2, 3.2));
+    sRipAt(k);
+    flap.style.opacity = 1;
+    paper.animate([{transform: 'rotate(0)'}, {transform: `translateY(7px) rotate(${k % 2 ? -3.5 : 3.5}deg)`, offset: .5}, {transform: 'rotate(0)'}], {duration: ms, easing: 'ease-out'});
+    flap.animate([{top: at + '%'}, {top: to + '%'}], {duration: ms, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards'});
+    leak.animate([{opacity: at / 70, transform: `scale(${.4 + at / 100})`}, {opacity: Math.min(1, to / 70), transform: `scale(${.4 + to / 100})`}], {duration: ms, fill: 'forwards'});
+    const an = front.animate([{clipPath: tearShape(at, jag)}, {clipPath: tearShape(to, next)}], {duration: ms, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards'});
+    at = to; jag = next;
+    await an.finished;
+  };
+  await tear(17, 190 * SPD, 0);
+  sHeart(.35); await sleep(380 * SPD);
+  await tear(36, 210 * SPD, 1);
 
-  // 4) 펼치기
-  sRip();
-  await paper.animate([{transform: 'rotateY(0deg) scale(1)'}, {transform: 'rotateY(100deg) scale(1.12)', offset: .5}, {transform: 'rotateY(180deg) scale(1)'}],
-    {duration: 520 * SPD, easing: 'ease-in-out', fill: 'forwards'}).finished;
-  if (!pick.demo){ torn.delete(pick.n); revealed.add(pick.n); render(); }   // 펼친 뒤에야 판에도 결과 표시
-  if (tier) stopJackpot = jackpot(tier, prize, fly);
-  else if (prize){ sWin(top); confetti([prize.color, '#ffd86b', '#ffffff', '#ff8fb1', '#9be3a8'], top); }
-  else { sLose(); paper.animate([{transform: 'rotateY(180deg) translateY(0)'}, {transform: 'rotateY(180deg) translateY(18px) rotate(-4deg)'}, {transform: 'rotateY(180deg) translateY(0)'}], {duration: 900 * SPD, easing: 'ease-in-out'}); }
+  // 4) 멈칫! 심장 소리. 1등·2등은 빛 색이 바뀌고 더 오래 끎
+  const throb = (ms, sc) => paper.animate([{transform: 'scale(1)'}, {transform: `scale(${sc})`, offset: .3}, {transform: 'scale(1)'}], {duration: ms, easing: 'ease-out'});
+  sHeart(.5); throb(400 * SPD, 1.03); await sleep(420 * SPD);
+  sHeart(.6); throb(300 * SPD, 1.04); await sleep(320 * SPD);
+  if (tier){
+    under.classList.add('t' + tier); leak.classList.add('t' + tier);
+    tone(196, TEASE / 1000, 0, 'triangle', .1, tier === 1 ? 1176 : 880);
+    const shake = paper.animate([{translate: '-3px 0', rotate: '-1deg'}, {translate: '3px 0', rotate: '1deg'}], {duration: 70, iterations: Infinity, direction: 'alternate'});
+    leak.animate([{transform: 'scale(.76)'}, {transform: 'scale(1.7)'}], {duration: TEASE, easing: 'ease-in', fill: 'forwards'});
+    const end = performance.now() + TEASE;
+    for (let gap = 330; performance.now() < end - 60; gap = Math.max(130, gap * .82)){
+      sHeart(.7); throb(gap, 1.07); await sleep(Math.min(gap, Math.max(0, end - performance.now())));
+    }
+    shake.cancel();
+  }
 
-  // 이름 띠
+  // 5) 쫘악! 결과가 쾅
+  await tear(104, 230 * SPD, 2);
+  paper.classList.add('shown');
+  leak.animate([{opacity: 1}, {opacity: 0}], {duration: 300, fill: 'forwards'});
+  if (!pick.demo){ torn.delete(pick.n); revealed.add(pick.n); render(); }   // 다 뜯은 뒤에야 판에도 결과 표시
+  if (prize) big.animate([{transform: 'scale(2.6)', opacity: 0}, {transform: 'scale(.88)', opacity: 1, offset: .6}, {transform: 'scale(1)'}], {duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)'});
+  if (tier) stopWin = jackpot(tier, prize, fly);
+  else if (prize){
+    stopWin = smallWin(prize);
+    q('.stamp').animate([{transform: 'rotate(14deg) scale(3)', opacity: 0}, {transform: 'rotate(14deg) scale(1)', opacity: 1}], {duration: 220, delay: 380, easing: 'ease-in', fill: 'backwards'});
+  }
+  else { sLose(); paper.animate([{transform: 'translateY(0)'}, {transform: 'translateY(18px) rotate(-4deg)'}, {transform: 'translateY(0)'}], {duration: 900 * SPD, easing: 'ease-in-out'}); }
+
+  // 이름 띠 · 남은 경품
   const bar = document.createElement('div'); bar.className = 'namebar';
   bar.innerHTML = '<b></b><span></span>';
   bar.querySelector('b').textContent = pick.by ? pick.by + '님' : '';
@@ -692,17 +786,24 @@ async function playPick(pick){
     : (pick.by ? '의 ' : '') + pick.n + '번 → ' + (prize ? prize.name + ' 당첨!' : '꽝');
   if (tier){ bar.classList.add('gold'); bar.style.setProperty('--rib', TIERS[tier].rib); bar.style.setProperty('--g1', TIERS[tier].g1); }
   stage.appendChild(bar);
-  bar.animate([{opacity: 0, transform: 'translateX(-50%) translateY(30px)'}, {opacity: 1, transform: 'translateX(-50%) translateY(0)'}], {duration: 300 * SPD, fill: 'forwards'});
+  const rise = {opacity: 0, transform: 'translateX(-50%) translateY(30px)'}, sit = {opacity: 1, transform: 'translateX(-50%) translateY(0)'};
+  bar.animate([rise, sit], {duration: 300 * SPD, fill: 'forwards'});
+  const gone = [fly, bar];
+  if (!pick.demo){
+    const nx = mk('nextup', stage), [hot, rest] = nextUp();
+    const hb = document.createElement('b'); hb.textContent = hot; nx.append(hb, rest || '');
+    nx.animate([rise, sit], {duration: 300 * SPD, delay: 700, fill: 'forwards'});
+    gone.push(nx);
+  }
 
-  // 5) 잠깐 보여 주고 정리
+  // 6) 잠깐 보여 주고 정리
   await waitHold(HOLD + (tier ? TIERS[tier].extra : 0)); closeNow = null;
-  if (stopJackpot) stopJackpot();
+  if (stopWin) stopWin();
   $('dim').classList.remove('on');
-  await Promise.all([
-    fly.animate([{opacity: 1, transform: 'scale(1)'}, {opacity: 0, transform: 'scale(.6)'}], {duration: 350 * SPD, fill: 'forwards'}).finished,
-    bar.animate([{opacity: 1}, {opacity: 0}], {duration: 300 * SPD, fill: 'forwards'}).finished
-  ]);
-  fly.remove(); bar.remove();
+  await Promise.all(gone.map(el => el === fly
+    ? fly.animate([{opacity: 1, transform: 'scale(1)'}, {opacity: 0, transform: 'scale(.6)'}], {duration: 350 * SPD, fill: 'forwards'}).finished
+    : el.animate([{opacity: 1}, {opacity: 0}], {duration: 300 * SPD, fill: 'forwards'}).finished));
+  gone.forEach(el => el.remove());
 }
 
 async function runQueue(){
@@ -728,10 +829,15 @@ async function runToasts(){
 }
 
 // ---- 서버와 연결 ----
+let appVer = null;
 function connect(){
   const es = new WebSocket(`ws://${location.host}/ws`);
   es.onmessage = e => {
     const m = JSON.parse(e.data);
+    if (m.app){   // 새 버전으로 다시 켜졌으면 방송 화면도 스스로 새로고침
+      if (appVer !== null && appVer !== m.app.version) return location.reload();
+      appVer = m.app.version;
+    }
     if (m.type === 'state'){
       const newBoard = state && m.state.id !== state.id;
       state = m.state;

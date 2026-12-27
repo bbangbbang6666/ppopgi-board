@@ -58,7 +58,17 @@
   .dz label{display:flex;gap:8px;align-items:center}
   .dz label input{flex:1}
   .charpv{width:54px;height:54px;object-fit:contain;border-radius:8px;background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/12px 12px}
-  #newer{background:#fff3c4;color:#5a2229;border-bottom:3px solid #f0c040;padding:10px 20px;font-size:17px}
+  #upbar{background:#fffaf0;border-bottom:3px solid var(--line);padding:10px 20px;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}
+  #upbar.new{background:#fff3c4;border-color:#f0c040}
+  #upbar .inf{color:var(--sub);font-size:16px}
+  #upbar .inf b{color:var(--ink);font-weight:normal}
+  #upmsg{flex-basis:100%;font-size:16px;color:#5a2229}
+  #upmsg.bad{color:var(--red)}
+  #upBtn{min-width:190px}
+  #upBtn:disabled{background:#e9e2d6;color:#6f6252;cursor:default;filter:none}
+  #upBtn:not(:disabled){background:var(--red);color:#fff;font-size:19px;padding:11px 20px;animation:upglow 1.4s ease-in-out infinite}
+  @keyframes upglow{50%{box-shadow:0 0 0 7px rgba(214,40,40,.22)}}
+  @media (prefers-reduced-motion:reduce){#upBtn:not(:disabled){animation:none}}
 </style>
 </head>
 <body>
@@ -67,7 +77,12 @@
   <span><span class="dot" id="dot"></span><span id="conn">연결 중…</span></span>
   <div class="url">방송 화면 주소 <code id="ourl"></code><button id="copy">복사</button></div>
 </header>
-<div id="newer" hidden></div>
+<div id="upbar">
+  <button id="upBtn" disabled>최신 버전이에요</button>
+  <span class="inf">현재 파일: <b id="upNow"></b></span>
+  <span class="inf">마지막 업데이트: <b id="upAt"></b></span>
+  <div id="upmsg" role="status" hidden></div>
+</div>
 
 <main>
   <div style="display:flex;flex-direction:column;gap:16px">
@@ -76,21 +91,23 @@
       <div class="row">
         <label>방송국 아이디 <input id="bjid" placeholder="예: abcd1234" style="width:170px"></label>
         <label>별풍선 <input id="per" type="number" min="1" style="width:80px">개 = 뽑기권 1장</label>
+        <label>도전미션 <input id="mper" type="number" min="1" placeholder="같음" style="width:80px">개 = 뽑기권 1장</label>
       </div>
       <div class="row" style="margin-top:10px">
         <button class="main" id="linkOn" style="font-size:18px;padding:9px 16px">연결하기</button>
         <button id="linkOff">끊기</button>
         <span><span class="dot" id="ldot"></span><span id="lstat">꺼짐</span></span>
       </div>
-      <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면(도전미션으로 쏴도 똑같아요) 뽑기권 1장을 받고, 채팅에 <b>!17</b> 을 치면 17번이 뜯깁니다. <b>!뽑기</b> 는 아무 칸이나 뜯습니다.<br>
+      <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면 뽑기권 1장을 받고, 채팅에 <b>!17</b> 을 치면 17번이 뜯깁니다. <b>!뽑기</b> 는 아무 칸이나 뜯습니다.<br>
         뽑기권은 한 사람당 1장까지만 가질 수 있어서, 받으면 바로 뽑아야 합니다. 나눠 쏘기(5개+5개)나 다른 개수(20개 등)는 뽑기권이 생기지 않습니다.<br>
-        이미 뜯은 번호를 치면 뽑기권은 그대로 남습니다.</p>
+        이미 뜯은 번호를 치면 뽑기권은 그대로 남습니다.<br>
+        <b>도전미션</b>도 정한 개수와 정확히 같아야 합니다. 칸을 비워 두면 별풍선과 같은 개수를 씁니다. SOOP에서 새 도전미션은 최소 100개부터라서, 100개 이상으로 정해 두는 게 좋아요.</p>
       <div class="msg" id="msg3"></div>
 
       <h2 style="margin-top:14px">뽑기권 가진 시청자</h2>
       <table class="pz"><tbody id="tix"></tbody></table>
       <details style="margin-top:10px">
-        <summary style="cursor:pointer;color:var(--sub)">뽑기권 직접 주기 · 시험해 보기</summary>
+        <summary style="cursor:pointer;color:var(--sub)">직접 주기 · 시험해 보기</summary>
         <div class="row" style="margin-top:10px">
           <input id="tid" placeholder="아이디" style="width:130px">
           <input id="tnick" placeholder="닉네임" style="width:130px">
@@ -335,11 +352,13 @@ function renderFeed(){
 async function setLink(on){
   say('msg3');
   if (on && !$('bjid').value.trim()) return say('msg3', '방송국 아이디를 넣어 주세요.');
-  try { await api('/api/soop', {bjid: $('bjid').value, per: Number($('per').value) || 10, on}); } catch (e) { say('msg3', e.message); }
+  try { await api('/api/soop', {bjid: $('bjid').value, per: Number($('per').value) || 10, mper: Number($('mper').value) || 0, on}); } catch (e) { say('msg3', e.message); }
 }
 $('linkOn').onclick = () => setLink(true);
 $('linkOff').onclick = () => setLink(false);
-$('per').onchange = () => api('/api/soop', {bjid: $('bjid').value, per: Number($('per').value) || 10, on: state.soop.on});
+const saveCounts = () => api('/api/soop', {per: Number($('per').value) || 10, mper: Number($('mper').value) || 0, keep: true}).catch(e => say('msg3', e.message));
+$('per').onchange = saveCounts;
+$('mper').onchange = saveCounts;
 const tester = () => ({id: $('tid').value.trim() || 'test', nick: $('tnick').value.trim() || '시험시청자'});
 $('tgive').onclick = () => api('/api/ticket', {...tester(), delta: 1}).catch(e => say('msg3', e.message));
 $('fball').onclick = () => api('/api/fake', {...tester(), kind: 'balloon', count: Number($('fcount').value) || 10});
@@ -414,15 +433,52 @@ function renderDesign(){
   $('charup').textContent = d.char ? '다른 사진으로' : '사진 올리기';
 }
 
-// ---- 버전 · 새 버전 알림 ----
-function renderApp(a){
-  const vName = v => typeof v === 'number' ? v + '판' : String(v || '');
-  $('ver').textContent = vName(a.version);
-  const box = $('newer');
-  box.hidden = !a.newer;
-  if (a.newer) box.textContent = `🎁 새 버전(${vName(a.newer.version)})이 나왔어요${a.newer.note ? ' — ' + a.newer.note : ''}. `
-    + (a.newer.how || '방송이 끝나면 검은 창을 닫고 시작.bat 을 다시 켜면 바뀝니다.');
+// ---- 버전 · 업데이트 버튼 ----
+let appInfo = null;
+const vName = v => typeof v === 'number' ? v + '판' : String(v || '');
+// 화면에는 판 번호 대신 나온 날짜로 적음: 26.12.27 버전 (x = { version, date })
+const vDay = x => /^\d{4}-\d\d-\d\d$/.test(x.date) ? x.date.slice(2).replace(/-/g, '.') + ' 버전' : vName(x.version) + ' 버전';
+// 하루에 두 번 나온 날은 번호도 붙여서 구분
+const vNew = (n, a) => vDay(n) + (n.date && n.date === a.date ? `(${vName(n.version)})` : '');
+function when(t){
+  if (!t) return '기록 없음';
+  const d = new Date(t), two = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
+function renderApp(a){
+  if (appInfo && appInfo.version !== a.version){   // 새 버전으로 다시 켜짐 → 이 화면도 새 것으로
+    sessionStorage.setItem('updated', '1');
+    return location.reload();
+  }
+  appInfo = a;
+  const n = a.newer, up = a.up, busy = up && up.step !== 'fail';
+  $('ver').textContent = vName(a.version);
+  $('upNow').textContent = `${vDay(a)} (${a.kind === 'app' ? '앱' : '폴더판'})`;
+  $('upNow').title = vName(a.version) + (a.note ? ' — ' + a.note : '');
+  $('upAt').textContent = when(a.at);
+
+  const btn = $('upBtn');
+  btn.disabled = busy || !n || !n.ready;
+  btn.textContent = busy ? (up.step === 'down' ? '새 버전 받는 중…' : '다시 켜는 중…')
+    : !n ? '최신 버전이에요'
+    : n.ready ? `${vNew(n, a)}으로 업데이트` : `${vNew(n, a)} 받는 중…`;
+  $('upbar').classList.toggle('new', !!n);
+
+  let t = '';
+  if (up && up.step === 'fail') t = up.text;
+  else if (busy) t = '뽑기판이 잠깐 꺼졌다가 저절로 다시 켜져요. 창을 닫지 말고 기다려 주세요.';
+  else if (n) t = n.note ? '새 버전에서 바뀌는 점: ' + n.note : '새 버전이 나왔어요.';
+  else if (a.skip) t = '새 버전이 이 컴퓨터에서 켜지지 않아 이전 버전으로 되돌렸어요. 고친 버전이 나오면 버튼이 켜져요.';
+  else if (sessionStorage.getItem('updated')) t = `✅ ${vDay(a)}으로 바뀌었어요.${a.note ? ' 바뀐 점: ' + a.note : ''}`;
+  else if (a.note) t = '이 버전에서 바뀐 점: ' + a.note;
+  $('upmsg').hidden = !t; $('upmsg').textContent = t;
+  $('upmsg').classList.toggle('bad', !!(up && up.step === 'fail') || (!n && !!a.skip));
+}
+$('upBtn').onclick = async () => {
+  const n = appInfo && appInfo.newer; if (!n) return;
+  if (!confirm(`${vNew(n, appInfo)}으로 업데이트할까요?\n\n뽑기판이 잠깐 꺼졌다가 저절로 다시 켜져요.\n꺼져 있는 동안 온 별풍선·채팅은 받지 못하니, 방송 중이면 잠잠할 때 눌러 주세요.\n\n경품·뜯은 칸·뽑기권은 그대로 남아요.`)) return;
+  try { await api('/api/update'); } catch (e) { alert(e.message); }
+};
 
 // ---- 서버와 연결 ----
 function connect(){
@@ -442,10 +498,10 @@ function connect(){
         const theirs = JSON.stringify(state.prizes.map(p => [p.id, p.name, p.item, p.count, p.color]));
         if (mine !== theirs) fillForm();
       }
-      if (!soopFilled){ soopFilled = true; $('bjid').value = state.soop.bjid; $('per').value = state.soop.per; }
+      if (!soopFilled){ soopFilled = true; $('bjid').value = state.soop.bjid; $('per').value = state.soop.per; $('mper').value = state.soop.mper || ''; }
     }
   };
-  es.onclose = () => { $('dot').classList.remove('on'); $('conn').textContent = '서버 꺼짐 — 시작.bat 을 켜 주세요'; setTimeout(connect, 2000); };
+  es.onclose = () => { $('dot').classList.remove('on'); $('conn').textContent = appInfo && appInfo.up && appInfo.up.step === 'restart' ? '다시 켜는 중…' : appInfo && appInfo.kind === 'app' ? '뽑기판 꺼짐 — 앱을 켜 주세요' : '서버 꺼짐 — 시작.bat 을 켜 주세요'; setTimeout(connect, 2000); };
 }
 connect();
 </script>

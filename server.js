@@ -126,14 +126,20 @@ try {
   state = { ...newBoard(defaultConfig()), ...keep };
 }
 // 판을 새로 만들어도 남는 것: SOOP 연결 설정, 시청자 뽑기권, 알림 기록
-state.soop = { bjid: '', per: 10, on: false, ...(state.soop || {}) };
+state.soop = { bjid: '', per: 10, mper: 0, on: false, ...(state.soop || {}) };
 state.tickets = state.tickets || {};
 state.feed = state.feed || [];
 state.design = cleanDesign(state.design);
 
+let stopped = false;   // 업데이트로 새 서버에 넘긴 뒤에는 기록을 더 쓰지 않음
 function save() {   // 다 쓴 뒤 바꿔 끼워서, 쓰는 도중 꺼져도 기록이 깨지지 않게
+  if (stopped) return;
   const tmp = STATE_FILE + '.tmp';
-  fs.writeFile(tmp, JSON.stringify(state, null, 1), (e) => { if (!e) fs.rename(tmp, STATE_FILE, () => {}); });
+  fs.writeFile(tmp, JSON.stringify(state, null, 1), (e) => { if (!e && !stopped) fs.rename(tmp, STATE_FILE, () => {}); });
+}
+function saveNow() {   // 끄기 직전에 바로 저장
+  const tmp = STATE_FILE + '.last';
+  try { fs.writeFileSync(tmp, JSON.stringify(state, null, 1)); fs.renameSync(tmp, STATE_FILE); } catch (e) { console.log('  [!] 기록을 저장하지 못했어요: ' + e.message); }
 }
 
 // ---- 실시간 알림 (WebSocket, 받는 쪽만) ----
@@ -153,16 +159,32 @@ function broadcast(msg) {
   for (const s of clients) { try { s.write(frame); } catch {} }
 }
 const link = { status: '꺼짐', ok: false };
-// 버전 (방송 중에는 새 버전이 나왔는지만 알려 주고, 바꾸는 건 다음에 켤 때)
-const app = { version: HOST ? 'v' + HOST.version : updater.localManifest().version, newer: null };
+// 버전 (새 버전이 나오면 알려 주고, 바꾸는 건 관리 화면 '업데이트' 버튼을 누르거나 다음에 켤 때)
+let about = {};
+if (HOST) { try { about = JSON.parse(fs.readFileSync(path.join(DIR, 'about.json'), 'utf8')); } catch {} }
+else about = updater.localManifest();
+const app = {
+  kind: HOST ? 'app' : 'folder',
+  version: HOST ? 'v' + HOST.version : about.version,
+  date: about.date || '', note: about.note || '',              // 이 버전이 나온 날, 바뀐 점
+  at: HOST ? HOST.updatedAt || 0 : updater.lastUpdate(),       // 이 컴퓨터에서 바뀐 때
+  newer: null,                                                  // { version, date, note, ready } ready = 버튼을 눌러도 됨
+  up: null,                                                     // 업데이트 중 { step: 'down' | 'restart' | 'fail', text }
+  skip: HOST ? 0 : updater.skipped(),                           // 안 켜져서 되돌린 판
+};
+function setUp(up) { app.up = up; broadcast({ type: 'app', app }); }
 function setNewer(n) {
   if (JSON.stringify(n) !== JSON.stringify(app.newer)) { app.newer = n; broadcast({ type: 'app', app }); }
 }
-if (HOST) HOST.setNewer = setNewer;   // 앱 업데이트 알림은 앱이 알려 줌
+if (HOST) { HOST.setNewer = setNewer; HOST.setUp = setUp; }   // 앱 업데이트 알림은 앱이 알려 줌
 else {
-  const checkNewer = async () => setNewer(await updater.peek());
+  const checkNewer = async () => {
+    if (stopped || (app.up && app.up.step !== 'fail')) return;
+    const n = await updater.peek();
+    setNewer(n && { ...n, ready: true });
+  };
   setTimeout(checkNewer, 5000);
-  setInterval(checkNewer, 30 * 60 * 1000);
+  setInterval(checkNewer, 10 * 60 * 1000);
 }
 const stateMsg = () => ({ type: 'state', state, link, app });
 function changed() { save(); broadcast(stateMsg()); }
@@ -234,6 +256,8 @@ function liveUpdate(list) {
 
 // ---- 별풍선 → 뽑기권, 채팅 !번호 → 뜯기 ----
 const per = () => Math.max(1, Number(state.soop.per) || 10);
+const mper = () => Math.max(1, Number(state.soop.mper) || per()); // 도전미션 개수 (0 = 일반 별풍선과 같음). 새 도전미션은 SOOP에서 최소 100개라 따로 정함
+const howTo = () => (mper() === per() ? `별풍선 딱 ${per()}개` : `별풍선 딱 ${per()}개 또는 도전미션 딱 ${mper()}개`) + ' = 1장';
 const noTicketToastAt = new Map();
 
 const MAX_TICKETS = 1; // 한 사람이 가지고 있을 수 있는 뽑기권 (쌓아 두기 금지 → 받으면 바로 뽑기)
@@ -241,8 +265,9 @@ const MAX_TICKETS = 1; // 한 사람이 가지고 있을 수 있는 뽑기권 (�
 function onBalloon({ id, nick, count, mission }) {
   if (!id || !(count > 0)) return;
   const what = mission ? '도전미션 별풍선' : '별풍선'; // 도전미션도 쏘는 순간 똑같이 인정
-  if (count !== per()) { // 정확히 N개만 인정. 나눠 쏘기(5+5)·더 많이 쏘기(20)는 뽑기권 없음
-    feed(`${nick}님 ${what} ${count}개 → 정확히 ${per()}개가 아니라서 뽑기권 없음`);
+  const need = mission ? mper() : per();
+  if (count !== need) { // 정확히 N개만 인정. 나눠 쏘기(5+5)·더 많이 쏘기(20)는 뽑기권 없음
+    feed(`${nick}님 ${what} ${count}개 → 정확히 ${need}개가 아니라서 뽑기권 없음`);
     return changed();
   }
   const u = state.tickets[id] || (state.tickets[id] = { nick, t: 0, b: 0 });
@@ -268,7 +293,7 @@ function onChat({ id, nick, msg }) {
     const last = noTicketToastAt.get(id) || 0;
     if (Date.now() - last > 30000) { // 같은 사람에게는 30초에 한 번만 안내
       noTicketToastAt.set(id, Date.now());
-      toast(`${nick}님, 뽑기권이 없어요 (별풍선 딱 ${per()}개 = 1장)`);
+      toast(`${nick}님, 뽑기권이 없어요 (${howTo()})`);
     }
     return changed();
   }
@@ -294,6 +319,65 @@ soop.on('status', (status, ok) => {
 soop.on('balloon', onBalloon);
 soop.on('chat', onChat);
 if (state.soop.on && state.soop.bjid) soop.start(state.soop.bjid);
+
+// ---- 업데이트 버튼 ----
+// 폴더판: 새 파일을 받아 바꾼 뒤, 같은 검은 창에서 새 서버를 켬. 이 프로그램은 새 서버를 지켜보는 역할만 함
+// (시작.bat 은 업데이트로 바꿀 수 없어서, 예전 시작.bat 에서도 되게 서버가 직접 다시 켬)
+const RESTART = 75;   // 새 서버가 이 번호로 꺼지면 '또 업데이트했으니 다시 켜 줘' 라는 뜻
+const isChild = !!(process.env.PPOPGI_CHILD && process.send);
+if (isChild) process.on('disconnect', () => process.exit(0));   // 지켜보던 쪽이 꺼지면 같이 꺼짐
+
+async function runUpdate() {
+  setUp({ step: 'down' });
+  let r;
+  try { r = await updater.update(); }
+  catch (e) { console.log('  [!] 업데이트 실패: ' + e.message); return setUp({ step: 'fail', text: '새 버전을 받지 못해서 지금 버전을 그대로 써요. 잠시 뒤 다시 눌러 주세요.' }); }
+  if (r.status === 'offline') return setUp({ step: 'fail', text: '인터넷 연결이 안 돼서 새 버전을 받지 못했어요.' });
+  if (r.status !== 'updated') { app.newer = null; return setUp(null); }
+  console.log(`  ★ 새 버전으로 바꿨습니다 (${r.from} → ${r.to}판). 뽑기판을 다시 켭니다.`);
+  setUp({ step: 'restart' });
+  setTimeout(() => {
+    saveNow(); stopped = true;
+    soop.stop();
+    if (isChild) process.exit(RESTART);
+    for (const s of clients) s.destroy();
+    server.close(); server.closeAllConnections();
+    watchNewServer();
+  }, 400);
+}
+
+function watchNewServer() {
+  let tries = 0;
+  const run = (fresh) => {   // fresh = 방금 업데이트한 판이라, 안 켜지면 되돌림
+    const c = require('child_process').spawn(process.execPath, [path.join(DIR, 'server.js')],
+      { cwd: DIR, stdio: ['inherit', 'inherit', 'inherit', 'ipc'], env: { ...process.env, PPOPGI_CHILD: '1' } });
+    let ready = false, ended = false;
+    const slow = setTimeout(() => { if (!ready) c.kill(); }, 20000);
+    c.on('message', (m) => { if (m === 'ready') { ready = true; tries = 0; clearTimeout(slow); } });
+    const end = (code) => {
+      if (ended) return; ended = true; clearTimeout(slow);
+      if (ready && code === RESTART) return run(true);
+      if (ready || !fresh) return process.exit(code ?? 1);
+      if (++tries < 2) return setTimeout(() => run(true), 1500);
+      tries = 0;
+      console.log('  [!] 새 버전이 켜지지 않아서 이전 판으로 되돌립니다.');
+      updater.rollback();
+      run(false);
+    };
+    c.on('error', () => end(1));
+    c.on('exit', end);
+  };
+  run(true);
+}
+
+function startUpdate() {
+  if (app.up && app.up.step !== 'fail') return { error: '이미 업데이트하는 중이에요.' };
+  if (!app.newer || !app.newer.ready) return { error: '지금은 업데이트할 것이 없어요.' };
+  if (!HOST) { runUpdate(); return {}; }
+  setUp({ step: 'restart' });
+  setTimeout(() => { saveNow(); HOST.installUpdate(); }, 400);
+  return {};
+}
 
 // ---- HTTP ----
 function readBody(req) {
@@ -370,6 +454,14 @@ async function handle(req, res) {
 
   const body = await readBody(req);
 
+  if (p === '/api/update') {
+    const from = req.headers.origin;   // 다른 사이트가 몰래 누르지 못하게
+    if (from && from !== `http://${req.headers.host}`) return send(res, 403, { error: '관리 화면에서만 누를 수 있어요.' });
+    const r = startUpdate();
+    if (r.error) return send(res, 400, { error: r.error });
+    return send(res, 200, { ok: true });
+  }
+
   if (p === '/api/design') {   // 디자인 바꾸기 (방송 화면에 바로 반영)
     const next = { ...state.design };
     for (const k of ['theme', 'title', 'sub']) if (body[k] !== undefined) next[k] = body[k];
@@ -423,8 +515,11 @@ async function handle(req, res) {
   if (p === '/api/soop') { // 연결 설정
     state.soop.bjid = String(body.bjid ?? state.soop.bjid).trim().toLowerCase().slice(0, 40);
     state.soop.per = clampInt(body.per, 1, 100000, state.soop.per);
-    state.soop.on = !!body.on;
-    if (state.soop.on) soop.start(state.soop.bjid); else soop.stop();
+    if (body.mper !== undefined) state.soop.mper = Number(body.mper) > 0 ? clampInt(body.mper, 1, 100000, 0) : 0; // 비우면 일반 별풍선과 같은 개수
+    if (!body.keep) { // keep = 개수만 바꿈 → 채팅 연결은 끊지 않음
+      state.soop.on = !!body.on;
+      if (state.soop.on) soop.start(state.soop.bjid); else soop.stop();
+    }
     changed();
     return send(res, 200, { ok: true });
   }
@@ -492,6 +587,7 @@ server.on('error', (e) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   if (HOST) return HOST.onReady(PORT);
+  if (isChild) process.send('ready');
   console.log('');
   console.log(`  ★ 빵부기 뽑기판 서버가 켜졌습니다 ★${app.version ? `  (${app.version}판)` : ''}`);
   console.log(`  관리 화면 : http://127.0.0.1:${PORT}/`);

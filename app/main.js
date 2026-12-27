@@ -18,7 +18,7 @@ const TRAY_ICON = path.join(__dirname, 'build', 'tray.png');
 const LOGIN_ARGS = ['--hidden'];
 const startHidden = process.argv.includes('--hidden');
 
-let win = null, tray = null, quitting = false, updateReady = null, dataDir = '';
+let win = null, tray = null, quitting = false, updateReady = null, installing = false, dataDir = '';
 
 app.setAppUserModelId('com.bbangbbang6666.ppopgiboard');
 
@@ -99,7 +99,7 @@ function refreshMenu() {
     { type: 'separator' },
     { label: 'Windows 켤 때 같이 켜기', type: 'checkbox', checked: loginOn(),
       click: (mi) => { app.setLoginItemSettings({ openAtLogin: mi.checked, args: LOGIN_ARGS }); refreshMenu(); } },
-    ...(updateReady ? [{ label: `지금 업데이트하기 (v${updateReady})`, click: () => { quitting = true; autoUpdater.quitAndInstall(true, true); } }] : []),
+    ...(updateReady ? [{ label: `${updateReady}으로 업데이트`, click: installUpdate }] : []),
     { type: 'separator' },
     { label: `빵부기 뽑기판 v${app.getVersion()}`, enabled: false },
     { label: '완전히 끄기', click: () => { quitting = true; app.quit(); } }
@@ -118,20 +118,41 @@ function plainNotes(n) {
   const t = (Array.isArray(n) ? n.map(x => x.note || '').join(' ') : String(n)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length > 60 ? t.slice(0, 60) + '…' : t;
 }
+const dayOf = (info) => { const d = new Date(info.releaseDate || NaN); return isNaN(d) ? '' : d.toLocaleDateString('sv-SE'); };   // 2026-12-27
+const dayName = (info) => { const d = dayOf(info); return d ? d.slice(2).replace(/-/g, '.') + ' 버전' : 'v' + info.version + ' 버전'; };   // 26.12.27 버전
+function installUpdate() {   // 관리 화면 '업데이트' 버튼 · 트레이 메뉴에서. 설치가 끝나면 앱이 다시 켜짐
+  if (!updateReady) return global.ppopgiHost.setUp({ step: 'fail', text: '아직 새 버전을 다 받지 못했어요.' });
+  installing = true; quitting = true;
+  log('업데이트 설치', updateReady);
+  autoUpdater.quitAndInstall(true, true);
+}
+// 이 버전으로 언제 바뀌었는지 (설치가 끝나면 앱이 바로 켜지므로, 이 버전으로 처음 켠 때를 적음)
+function updatedAt() {
+  const p = readPrefs();
+  if (p.ver !== app.getVersion()) { p.ver = app.getVersion(); p.verAt = Date.now(); writePrefs(p); }
+  return p.verAt || 0;
+}
 function setupUpdater() {
   if (!autoUpdater || !app.isPackaged) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', (info) => {
+    if (!updateReady) global.ppopgiHost.setNewer({ version: 'v' + info.version, date: dayOf(info), note: plainNotes(info.releaseNotes), ready: false });
+  });
   autoUpdater.on('update-downloaded', (info) => {
-    updateReady = info.version; refreshMenu();
+    updateReady = dayName(info); refreshMenu();
     global.ppopgiHost.setNewer({
-      version: 'v' + info.version, note: plainNotes(info.releaseNotes),
-      how: "방송이 끝나면 오른쪽 아래 빵부기 아이콘을 오른쪽 클릭 → '완전히 끄기' 를 누르면 설치됩니다. (또는 '지금 업데이트하기')"
-    });
-    notify('새 버전을 받아 두었어요', `v${info.version} — 앱을 완전히 끄면 설치돼요. 방송 중에는 그대로 써도 돼요.`);
+      version: 'v' + info.version, date: dayOf(info), note: plainNotes(info.releaseNotes), ready: true });
+    notify('새 버전을 받아 두었어요', `${dayName(info)} — 관리 화면 맨 위 '업데이트' 버튼을 누르면 바뀌어요. 방송 중에는 그대로 써도 돼요.`);
     log('업데이트 받음', info.version);
   });
-  autoUpdater.on('error', (e) => log('업데이트 확인 실패', e && e.message));
+  autoUpdater.on('error', (e) => {
+    log('업데이트 확인 실패', e && e.message);
+    if (installing) {
+      installing = false; quitting = false;
+      global.ppopgiHost.setUp({ step: 'fail', text: '설치하지 못했어요. 앱을 완전히 껐다가 다시 켜 주세요.' });
+    }
+  });
   const check = () => autoUpdater.checkForUpdates().catch((e) => log('업데이트 확인 실패', e && e.message));
   setTimeout(check, 3000);
   setInterval(check, 60 * 60 * 1000);
@@ -145,7 +166,10 @@ function start() {
   global.ppopgiHost = {
     version: app.getVersion(),
     dataDir,
+    updatedAt: updatedAt(),
+    installUpdate,
     setNewer: () => {},
+    setUp: () => {},
     onReady: () => {
       log('켜짐', 'v' + app.getVersion());
       createTray();

@@ -7,3 +7,4 @@ app/dist/
 app/board/
 custom/
 state.json.tmp
+update.json
