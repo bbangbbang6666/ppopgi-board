@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>풍벽지 방송 화면</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:'Jua','Malgun Gothic',sans-serif}
+  #stage{position:absolute;inset:0;transition:opacity .3s}
+  #stage.off{opacity:0}
+  .st{position:absolute;left:0;top:0;transition:transform .45s cubic-bezier(.3,1.2,.5,1),width .3s;will-change:transform}
+  .st.held{transition:none}
+  .in{position:relative}
+  .pic{position:relative;overflow:hidden}
+  .pic img{position:absolute;display:block;max-width:none}
+  .lb{position:relative;box-sizing:border-box;background:#fff;border:var(--bd) solid #f7b9b7;border-radius:var(--rd);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;line-height:1.12;white-space:nowrap;overflow:hidden;padding:0 calc(var(--rd)*.6)}
+  .lb .nk{color:#d8434d;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .lb .ct{color:#3a2614;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .lb .ct b{color:#d8434d;font-weight:normal}
+  .st.drop .in{animation:drop .62s cubic-bezier(.3,.7,.4,1) both}
+  .lb.pop{animation:pop .42s cubic-bezier(.3,1.7,.5,1) both}
+  .st.hop .pic{animation:hop .42s ease-out}
+  @keyframes drop{0%{transform:translateY(-140%) rotate(-5deg);opacity:0}25%{opacity:1}62%{transform:translateY(0) scale(1.06,.9)}80%{transform:translateY(-5%) scale(.98,1.03)}100%{transform:none}}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes hop{40%{transform:translateY(-9%)}}
+  @media (prefers-reduced-motion:reduce){.st.drop .in,.lb.pop,.st.hop .pic{animation:none}.st{transition:none}}
+
+  /* 관리 화면 안에서만: 끌어서 옮기기 */
+  .edit .st{cursor:grab;touch-action:none;user-select:none}
+  .edit .st.held{cursor:grabbing;z-index:50}
+  .edit .st:hover .in,.edit .st.held .in{outline:2px dashed #d62828;outline-offset:2px}
+  .edit #stage.off{opacity:.35}
+  .bar{position:absolute;left:0;bottom:100%;display:none;gap:4px;padding-bottom:4px;z-index:60}
+  .bar.under{bottom:auto;top:0;padding:3px}
+  .bar.right{left:auto;right:0}
+  .edit .st:hover .bar{display:flex}
+  .edit .st.held .bar{display:none}
+  .bar button{font:14px 'Jua','Malgun Gothic',sans-serif;border:0;border-radius:7px;padding:5px 9px;background:#5a3b23;color:#fff;cursor:pointer;white-space:nowrap}
+  #none{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:#6f5a44;font-size:17px;line-height:1.5}
+  .edit.empty #none{display:flex}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="none">아직 카드가 없어요.<br>후원이 오면 여기에 쌓여요.</div>
+<script>
+const EDIT = new URLSearchParams(location.search).get('edit') === '1';
+if (EDIT) document.body.classList.add('edit');
+const stage = document.getElementById('stage');
+let wall = null, first = true, held = null;
+const els = new Map();   // 더미이름 → 화면 요소
+
+// ---- 그림의 투명한 가장자리를 재서, 보이는 부분만 카드에 꽉 차게 ----
+const infos = new Map();
+function info(src){
+  let i = infos.get(src);
+  if (i) return i;
+  i = {ok: false, l: 0, t: 0, r: 1, b: 1, a: .68}; infos.set(src, i);
+  const im = new Image();
+  im.onload = () => {
+    const iw = im.naturalWidth || 293, ih = im.naturalHeight || 200;
+    try {
+      const k = Math.min(1, 160 / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(im, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20){
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      if (x1 >= x0){ i.l = x0 / w; i.t = y0 / h; i.r = (x1 + 1) / w; i.b = (y1 + 1) / h; }
+    } catch {}
+    i.a = ((i.b - i.t) * ih) / ((i.r - i.l) * iw); i.ok = true;
+    render();
+  };
+  im.onerror = () => setTimeout(() => { infos.delete(src); render(); }, 5000);
+  im.src = src;
+  return i;
+}
+
+// ---- 자리 정하기 ----
+const tier = n => n >= 1000 ? 1.7 : n >= 500 ? 1.5 : n >= 100 ? 1.32 : 1;   // 개수가 클수록 큰 카드
+function stacks(){
+  const m = new Map();
+  for (const c of wall.cards){
+    if (c.count < wall.cfg.min) continue;
+    let s = m.get(c.key);
+    if (!s) m.set(c.key, s = {key: c.key, cards: [], count: c.count});
+    s.cards.push(c); s.src = c.src;
+  }
+  return [...m.values()];
+}
+function measure(list, unit, limit){
+  for (const s of list){
+    const k = tier(s.count) * unit, i = info(s.src);
+    s.w = 172 * k; s.lh = 47 * k; s.k = k;
+    s.ih = s.w * Math.min(1.1, Math.max(.35, i.a));
+    s.many = s.cards.length > limit;                 // 너무 길면 ×15 처럼 묶음
+    s.h = s.ih + (s.many ? 1 : s.cards.length) * s.lh;
+  }
+}
+function pack(list, W, H){   // 구석부터 한 줄씩. 들어갈 자리가 있는 첫 줄에 쌓음
+  const maxH = H * wall.cfg.maxH / 100, maxW = W * wall.cfg.maxW / 100, cols = [];
+  let ok = true;
+  for (const s of list){
+    let c = cols.find(c => s.w <= c.w + 1 && c.h + s.h <= maxH + 1);
+    if (!c){ c = {w: s.w, h: 0}; cols.push(c); if (s.h > maxH + 1) ok = false; }
+    s.col = c; s.up = c.h; c.h += s.h;
+  }
+  let x = 0;
+  for (const c of cols){ c.x = x; x += c.w; }
+  return ok && x <= maxW + 1;
+}
+function layout(){
+  const W = innerWidth, H = innerHeight, list = stacks(), pins = wall.pins || {};
+  const auto = list.filter(s => !pins[s.key]);
+  let unit = Math.max(W, H) / 1920 * wall.cfg.size / 100, limit = wall.cfg.rows;
+  // 정해 둔 넓이에 안 들어가면: 긴 더미부터 묶고 → 그래도 안 되면 조금씩 작게
+  for (;;){
+    measure(list, unit, limit);
+    if (pack(auto, W, H)) break;
+    if (limit > 1){ limit--; continue; }
+    if (unit < Math.max(W, H) / 1920 * .3) break;
+    unit *= .94;
+  }
+  const right = wall.cfg.corner[0] === 'r', top = wall.cfg.corner[1] === 't';
+  for (const s of list){
+    const p = pins[s.key];
+    if (p){ s.x = p.x * W; s.y = p.y * H - s.h; }
+    else {
+      s.x = right ? W - s.col.x - s.w : s.col.x;
+      s.y = top ? s.up : H - s.up - s.h;
+    }
+    s.x = Math.max(0, Math.min(W - s.w, s.x)); s.y = Math.max(0, Math.min(H - s.h, s.y));
+    s.pinned = !!p;
+  }
+  return list;
+}
+
+// ---- 그리기 ----
+// 긴 닉네임은 글자를 줄여서 보여 줌 (한글 1, 영어·숫자 .6 너비)
+const fit = t => { let n = 0; for (const c of t) n += c.charCodeAt(0) < 128 ? .6 : 1; return Math.max(.68, Math.min(1, 9 / n)); };
+const px = n => n.toFixed(2) + 'px';
+function label(c, n){
+  const d = document.createElement('div'); d.className = 'lb';
+  d.innerHTML = '<span class="nk"></span><span class="ct"></span>';
+  d.firstChild.textContent = c.nick;
+  const ct = d.lastChild;
+  ct.textContent = `${c.mission && n === 1 ? '도전미션 ' : ''}별풍선 ${c.count.toLocaleString()}개`;
+  if (n > 1){ const b = document.createElement('b'); b.textContent = ` ×${n}`; ct.appendChild(b); }
+  return d;
+}
+function render(){
+  if (!wall) return;
+  stage.classList.toggle('off', !wall.cfg.show);
+  const list = layout(), live = new Set(list.map(s => s.key));
+  document.body.classList.toggle('empty', !list.length);
+  for (const [k, e] of els) if (!live.has(k)){ e.root.remove(); els.delete(k); if (held && held.key === k) held = null; }
+  for (const s of list){
+    let e = els.get(s.key);
+    const last = s.cards.at(-1).id;
+    if (!e){
+      const root = document.createElement('div'); root.className = 'st';
+      root.innerHTML = '<div class="in"><div class="pic"><img alt=""></div><div class="lbs"></div></div>';
+      e = {root, img: root.querySelector('img'), pic: root.querySelector('.pic'), lbs: root.querySelector('.lbs'), last: 0, rows: ''};
+      if (EDIT) makeEditable(root, s.key);
+      root.style.transition = 'none';                 // 처음 자리는 미끄러지지 않고 바로
+      stage.appendChild(root); els.set(s.key, e);
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.style.transition = ''; }));
+      if (!first){ root.classList.add('drop'); setTimeout(() => root.classList.remove('drop'), 700); }
+    } else if (last > e.last && !first){
+      e.root.classList.remove('hop'); void e.root.offsetWidth; e.root.classList.add('hop');
+    }
+    e.s = s;
+    const fresh = e.last && last > e.last && !first;
+    e.root.style.width = px(s.w);
+    e.root.style.zIndex = s.pinned ? 20 : 1;
+    if (!(held && held.key === s.key)) e.root.style.transform = `translate(${px(s.x)},${px(s.y)})`;
+    if (e.bar){
+      e.bar.classList.toggle('under', s.y < 36);
+      e.bar.classList.toggle('right', s.x + 190 > innerWidth);
+      e.bar.lastChild.hidden = !s.pinned;
+    }
+    // 그림
+    const i = info(s.src);
+    if (e.img.getAttribute('src') !== s.src) e.img.src = s.src;
+    e.img.style.visibility = i.ok ? '' : 'hidden';
+    e.pic.style.height = px(s.ih);
+    const vw = Math.min(s.w, s.ih / i.a), full = vw / (i.r - i.l), fh = (vw * i.a) / (i.b - i.t);
+    Object.assign(e.img.style, {width: px(full), height: px(fh), left: px((s.w - vw) / 2 - i.l * full), top: px(s.ih - vw * i.a - i.t * fh)});
+    // 이름표
+    const rows = s.many ? [[s.cards.at(-1), s.cards.length]] : s.cards.map(c => [c, 1]);
+    const sig = JSON.stringify(rows.map(([c, n]) => [c.id, n, c.nick]));
+    if (sig !== e.rows){
+      e.rows = sig; e.lbs.textContent = '';
+      rows.forEach(([c, n], x) => { const d = label(c, n); if (fresh && x === rows.length - 1) d.classList.add('pop'); e.lbs.appendChild(d); });
+    }
+    e.lbs.style.setProperty('--bd', px(Math.max(1, 2 * s.k))); e.lbs.style.setProperty('--rd', px(9 * s.k));
+    for (const d of e.lbs.children){ d.style.height = px(s.lh); d.firstChild.style.fontSize = px(17.5 * s.k * fit(d.firstChild.textContent)); d.lastChild.style.fontSize = px(17 * s.k); }
+    e.last = Math.max(e.last, last);
+  }
+  first = false;
+}
+
+// ---- 관리 화면: 끌어서 옮기기 ----
+async function api(name, body){
+  const r = await fetch('/api/wall/' + name, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) console.warn((await r.json().catch(() => ({}))).error);
+}
+function makeEditable(root, key){
+  const bar = document.createElement('div'); bar.className = 'bar';
+  const del = document.createElement('button'); del.textContent = '이 더미 지우기'; del.onclick = () => api('delstack', {key});
+  const auto = document.createElement('button'); auto.textContent = '자동 자리로'; auto.onclick = () => api('unpin', {key});
+  bar.append(del, auto); root.appendChild(bar);
+  bar.addEventListener('pointerdown', e => e.stopPropagation());
+  setTimeout(() => { const e = els.get(key); if (e){ e.bar = bar; render(); } });
+  root.addEventListener('dragstart', e => e.preventDefault());
+  root.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const s = els.get(key).s;
+    held = {key, dx: e.clientX - s.x, dy: e.clientY - s.y, x: s.x, y: s.y, moved: false, sx: e.clientX, sy: e.clientY};
+    root.setPointerCapture(e.pointerId);
+  });
+  root.addEventListener('pointermove', e => {
+    if (!held || held.key !== key) return;
+    if (!held.moved && Math.hypot(e.clientX - held.sx, e.clientY - held.sy) < 4) return;   // 살짝 누른 건 옮기기가 아님
+    held.moved = true; root.classList.add('held');
+    const s = els.get(key).s;
+    held.x = Math.max(0, Math.min(innerWidth - s.w, e.clientX - held.dx)); held.y = Math.max(0, Math.min(innerHeight - s.h, e.clientY - held.dy));
+    root.style.transform = `translate(${px(held.x)},${px(held.y)})`;
+  });
+  const drop = async () => {
+    if (!held || held.key !== key) return;
+    const h = held, s = els.get(key) && els.get(key).s;
+    root.classList.remove('held');
+    if (h.moved && s) await api('pin', {key, x: h.x / innerWidth, y: (h.y + s.h) / innerHeight});
+    if (held === h) held = null;
+    render();
+  };
+  root.addEventListener('pointerup', drop);
+  root.addEventListener('pointercancel', () => { root.classList.remove('held'); held = null; render(); });
+}
+
+// ---- 서버와 연결 ----
+let appVer = null;
+function connect(){
+  const es = new WebSocket(`ws://${location.host}/ws`);
+  es.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.app){   // 새 버전으로 다시 켜졌으면 스스로 새로고침
+      if (appVer !== null && appVer !== m.app.version) return location.reload();
+      appVer = m.app.version;
+    }
+    if (m.type === 'wall'){ wall = m.wall; render(); }
+  };
+  es.onclose = () => setTimeout(connect, 2000);
+}
+connect();
+addEventListener('resize', render);
+</script>
+</body>
+</html>

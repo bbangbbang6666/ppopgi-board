@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캐치캐치 방송 화면</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{--u:min(calc(100vw / 900),calc(100vh / 900))}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:'Jua','Malgun Gothic',sans-serif;color:#3a2614}
+  #all{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*16);padding:calc(var(--u)*20);transition:opacity .3s}
+  #all.off{opacity:0}
+  #head{flex:none;max-width:100%;background:#fff8ea;border:calc(var(--u)*6) solid #d62828;border-radius:calc(var(--u)*34);padding:calc(var(--u)*14) calc(var(--u)*30) calc(var(--u)*16);text-align:center}
+  #top{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*18);font-size:calc(var(--u)*38);color:#d62828}
+  #num{background:#d62828;color:#fff;border-radius:999px;padding:calc(var(--u)*2) calc(var(--u)*20);font-size:calc(var(--u)*34);white-space:nowrap}
+  #num.bump{animation:bump .3s ease-out}
+  #call{font-size:calc(var(--u)*44);margin-top:calc(var(--u)*6);line-height:1.3;overflow-wrap:anywhere}
+  #call b{font-weight:normal;background:#ffe08a;border-radius:calc(var(--u)*14);padding:0 calc(var(--u)*16)}
+  #last{font-size:calc(var(--u)*28);color:#8a6f55}
+  #last:empty{display:none}
+  #box{flex:1;min-height:0;width:100%;overflow:hidden;position:relative;transition:opacity .3s}
+  #list{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:calc(var(--fs)*.32);font-size:var(--fs);will-change:transform}
+  .p{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;border:calc(var(--fs)*.09) solid #f7b9b7;border-radius:999px;padding:calc(var(--fs)*.12) calc(var(--fs)*.55);line-height:1.25}
+  .p.new{animation:pop .42s cubic-bezier(.3,1.7,.5,1) both}
+  .p.won{order:-1;background:#ffd54a;border-color:#d99a00}
+  .p.won::before{content:'★ ';color:#d62828}
+  .drawing #box{opacity:.18}
+  .drawing #head{visibility:hidden}
+  #draw{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*18)}
+  .drawing + #draw{display:flex}
+  #dtitle{background:#d62828;color:#fff;border-radius:999px;font-size:calc(var(--u)*44);padding:calc(var(--u)*6) calc(var(--u)*34)}
+  #win{position:relative;width:calc(var(--u)*780);height:calc(var(--u)*190);background:#fff8ea;border:calc(var(--u)*9) solid #d62828;border-radius:calc(var(--u)*36);overflow:hidden}
+  #strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+  #strip div{height:calc(var(--u)*172);display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  #shade{position:absolute;inset:0;background:linear-gradient(#e9cfa5,transparent 28% 72%,#e9cfa5);opacity:.75}
+  #dcard.hit #win{background:#ffd54a;border-color:#d99a00;animation:boom .55s cubic-bezier(.2,1.6,.4,1)}
+  #dcard.hit #shade{opacity:0}
+  #dcard{position:relative}
+  #congrats{height:calc(var(--u)*62);font-size:calc(var(--u)*46);color:#fff;-webkit-text-stroke:calc(var(--u)*10) #d62828;paint-order:stroke fill;opacity:0}
+  .hitted #congrats{opacity:1}
+  #got{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*10);max-width:calc(var(--u)*840);font-size:calc(var(--gs,30)*var(--u))}
+  #got span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffd54a;border:calc(var(--u)*3) solid #d99a00;border-radius:999px;padding:calc(var(--u)*3) calc(var(--u)*18)}
+  #fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #fx i{position:absolute;left:50%;top:48%;width:calc(var(--u)*18);height:calc(var(--u)*12);border-radius:calc(var(--u)*3)}
+  #none{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:#6f5a44;font-size:17px;line-height:1.5}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes bump{40%{transform:scale(1.18)}}
+  @keyframes boom{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-1.5deg)}100%{transform:none}}
+  @media (prefers-reduced-motion:reduce){.p.new,#num.bump,#dcard.hit #win{animation:none}}
+</style>
+</head>
+<body>
+<div id="all" class="off">
+  <div id="head">
+    <div id="top"><span>캐치캐치</span><span id="num"></span></div>
+    <div id="call"></div>
+    <div id="last"></div>
+  </div>
+  <div id="box"><div id="list"></div></div>
+</div>
+<div id="draw">
+  <div id="dtitle"></div>
+  <div id="dcard"><div id="win"><div id="strip"></div><div id="shade"></div></div></div>
+  <div id="congrats">당첨! 축하해요!</div>
+  <div id="got"></div>
+</div>
+<div id="fx"></div>
+<div id="none">'모으기 시작'을 누르면<br>여기에 닉네임이 나와요.</div>
+<script>
+const Q = new URLSearchParams(location.search), SOUND = Q.get('sound') !== '0', PREVIEW = Q.get('pv') === '1';
+const $ = id => document.getElementById(id);
+const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let data = null, first = true;
+const unit = () => Math.min(innerWidth, innerHeight) / 900;
+
+// ---- 소리 (파일 없이 직접 만듦) ----
+let ac;
+function A(){ if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(freq, dur, when = 0, type = 'triangle', vol = .14, to = null){
+  if (!SOUND) return; const a = A(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+let lastPluck = 0;
+const sPluck = () => { const n = performance.now(); if (n - lastPluck < 90) return; lastPluck = n; tone(300, .09, 0, 'sine', .22, 900); };
+const sTick = p => tone(700 + p * 500, .035, 0, 'square', .05);
+const sWin = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .28, i * .09, 'triangle', .2)); tone(1319, .7, .38, 'triangle', .2); tone(90, .3, 0, 'sine', .4, 45); };
+
+// ---- 명단 ----
+const chips = new Map();   // 아이디 → 닉네임 칸
+const SIZES = [46, 39, 33, 28, 24, 21];
+let sizeAt = 0, over = 0;
+function fit(again){
+  const list = $('list'), box = $('box');
+  if (again) sizeAt = 0;
+  for (;; sizeAt++){
+    list.style.setProperty('--fs', SIZES[sizeAt] * unit() + 'px');
+    over = list.scrollHeight - box.clientHeight;
+    if (over <= 2 || sizeAt === SIZES.length - 1) break;
+  }
+  if (over <= 2){ over = 0; list.style.transform = ''; }
+}
+// 다 안 보이면 천천히 올라갔다가 처음으로 돌아감
+let y = 0, rest = 2, prev = 0;
+function roll(now){
+  const dt = Math.min(1, (now - prev) / 1000); prev = now;
+  if (over > 0 && !running){
+    if (rest > 0) rest -= dt;
+    else if (y >= over){ y = 0; rest = 2.5; }
+    else { y = Math.min(over, y + dt * 45 * unit()); if (y >= over) rest = 2.5; }
+    $('list').style.transform = `translateY(${-y}px)`;
+  } else if (!over){ y = 0; rest = 2; }
+  requestAnimationFrame(roll);
+}
+requestAnimationFrame(roll);
+
+function render(){
+  const c = data, people = c.people.filter(p => !p.out), won = new Set(c.wins.map(w => w.id));
+  let refit = first, fresh = null;
+  const live = new Set(people.map(p => p.id));
+  for (const [id, el] of chips) if (!live.has(id)){ el.remove(); chips.delete(id); refit = true; }
+  const add = document.createDocumentFragment(); let n = 0;
+  for (const p of people){
+    let el = chips.get(p.id);
+    if (!el){
+      el = document.createElement('div'); el.className = 'p' + (first ? '' : ' new');
+      chips.set(p.id, el); add.appendChild(el); n++; fresh = p.nick;
+    }
+    if (el.textContent !== p.nick) el.textContent = p.nick;
+    if (el.classList.contains('won') !== won.has(p.id)){ el.classList.toggle('won', won.has(p.id)); if (!won.has(p.id)) refit = true; }
+  }
+  $('list').appendChild(add);
+  const num = `${people.length.toLocaleString()}${c.max ? ' / ' + c.max.toLocaleString() : ''}명`;
+  if ($('num').textContent !== num){
+    $('num').textContent = num;
+    if (n && !first){ $('num').classList.remove('bump'); void $('num').offsetWidth; $('num').classList.add('bump'); }
+  }
+  const call = $('call');
+  if (c.open){
+    call.innerHTML = '채팅에 <b></b> ' + (c.contains ? '넣어서 치세요!' : '라고 치세요!');
+    call.querySelector('b').textContent = c.word;
+  } else call.textContent = '모으기를 마감했어요!';
+  if (n && !first && !running) sPluck();
+  fit(refit);
+  if (!c.open || !people.length) $('last').textContent = '';
+  else if (over && fresh) $('last').textContent = `방금 들어온 분: ${fresh}`;
+  else if (!over) $('last').textContent = '';
+  const empty = !c.open && !people.length && !running;
+  $('all').classList.toggle('off', !running && (!c.show || empty));
+  $('none').style.display = PREVIEW && empty ? 'flex' : 'none';
+  if (c.draw && (!running || running.id !== c.draw.id)) startDraw(c.draw);
+  first = false;
+}
+
+// ---- 추첨 ----
+let running = null;
+const ease = p => 1 - Math.pow(1 - p, 3.4);
+const pen = document.createElement('canvas').getContext('2d');
+function sized(el, nick, max, width){   // 긴 닉네임은 글자를 줄여서 다 보이게
+  pen.font = "100px 'Jua','Malgun Gothic',sans-serif";
+  el.style.fontSize = Math.min(max, width / (pen.measureText(nick).width / 100)) * unit() + 'px';
+  el.textContent = nick;
+}
+function startDraw(d){
+  const going = !!running;
+  running = {...d, t0: performance.now() - d.elapsed, step: -1, hit: false, tick: 0};
+  $('all').classList.remove('off'); $('all').classList.add('drawing');
+  $('none').style.display = 'none';
+  $('got').textContent = ''; $('got').style.setProperty('--gs', d.steps.length > 20 ? 20 : d.steps.length > 8 ? 25 : 32);
+  if (!going) requestAnimationFrame(frame);
+}
+function build(i){
+  const s = running.steps[i], names = data.people.filter(p => !p.out).map(p => p.nick);
+  const K = Math.max(12, Math.round(s.spin / 90));
+  const strip = $('strip'); strip.textContent = '';
+  for (let k = 0; k < K; k++){   // 지나가는 닉네임은 아무나, 마지막이 서버가 뽑은 사람
+    const el = document.createElement('div');
+    sized(el, k === K - 1 ? s.nick : names[Math.floor(Math.random() * names.length)] || s.nick, 92, 690);
+    strip.appendChild(el);
+  }
+  running.K = K; running.step = i; running.hit = false; running.tick = 0;
+  $('dcard').classList.remove('hit'); $('draw').classList.remove('hitted');
+  $('dtitle').textContent = running.steps.length > 1 ? `추첨 ${i + 1} / ${running.steps.length}` : '추첨';
+}
+function addGot(nick){ const e = document.createElement('span'); e.textContent = nick; $('got').appendChild(e); }
+function frame(now){
+  const r = running; if (!r) return;
+  const t = now - r.t0;
+  if (t >= r.total) return endDraw();
+  let i = r.steps.findIndex(s => t < s.start + s.spin + s.hold);
+  if (i < 0) i = r.steps.length - 1;
+  while (r.step < i){   // 화면이 늦게 열렸으면 지나간 사람은 바로 표시
+    if (r.step >= 0 && !r.hit) addGot(r.steps[r.step].nick);
+    if (r.step + 1 < i){ r.step++; r.hit = false; } else build(i);
+  }
+  const s = r.steps[i], p = Math.min(1, Math.max(0, (t - s.start) / s.spin)), pos = ease(p) * (r.K - 1);
+  $('strip').style.transform = `translateY(${-pos * 172 * unit()}px)`;
+  const k = Math.round(pos);
+  if (k !== r.tick){ r.tick = k; sTick(p); }
+  if (p >= 1 && !r.hit){
+    r.hit = true; $('dcard').classList.add('hit'); $('draw').classList.add('hitted');
+    addGot(s.nick);
+    if (t - s.start - s.spin < 600){ sWin(); confetti(); }
+  }
+  requestAnimationFrame(frame);
+}
+function endDraw(){
+  running = null; $('all').classList.remove('drawing'); $('strip').textContent = '';
+  y = 0; rest = 3; if (data) render();
+}
+function confetti(){
+  if (CALM) return;
+  const u = unit(), colors = ['#ffd54a', '#ff8a8a', '#7cc6ff', '#9fd37f', '#fff', '#c79bff'];
+  for (let i = 0; i < 70; i++){
+    const e = document.createElement('i'); e.style.background = colors[i % colors.length]; $('fx').appendChild(e);
+    const a = Math.random() * Math.PI * 2, d = (220 + Math.random() * 380) * u, x = Math.cos(a) * d, up = Math.sin(a) * d * .8;
+    e.animate([{transform: 'translate(-50%,-50%) scale(.4)', opacity: 1},
+      {transform: `translate(${x}px,${up}px) rotate(${Math.random() * 500}deg)`, opacity: 1, offset: .45, easing: 'ease-in'},
+      {transform: `translate(${x * 1.15}px,${up + 420 * u}px) rotate(${Math.random() * 1000}deg)`, opacity: 0}],
+      {duration: 1500 + Math.random() * 900, easing: 'cubic-bezier(.15,.8,.4,1)'}).onfinish = () => e.remove();
+  }
+}
+
+// ---- 서버와 연결 ----
+let appVer = null;
+function connect(){
+  const es = new WebSocket(`ws://${location.host}/ws`);
+  es.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.app){   // 새 버전으로 다시 켜졌으면 스스로 새로고침
+      if (appVer !== null && appVer !== m.app.version) return location.reload();
+      appVer = m.app.version;
+    }
+    if (m.type === 'catch'){ data = m.catch; render(); }
+  };
+  es.onclose = () => setTimeout(connect, 2000);
+}
+connect();
+addEventListener('resize', () => data && fit(true));
+document.fonts && document.fonts.ready.then(() => data && fit(true));
+</script>
+</body>
+</html>

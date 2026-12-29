@@ -69,13 +69,37 @@
   #upBtn:not(:disabled){background:var(--red);color:#fff;font-size:19px;padding:11px 20px;animation:upglow 1.4s ease-in-out infinite}
   @keyframes upglow{50%{box-shadow:0 0 0 7px rgba(214,40,40,.22)}}
   @media (prefers-reduced-motion:reduce){#upBtn:not(:disabled){animation:none}}
+  main[hidden]{display:none}
+  button:disabled{opacity:.5;cursor:default}
+  #upBtn:disabled{opacity:1}
+  #tabs{display:flex;gap:8px;padding:14px 16px 0;max-width:1400px;margin:0 auto}
+  #tabs button{font-size:20px;padding:10px 24px}
+  #tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  #wpv{aspect-ratio:16/9;display:block}
+  #wdrop{border:3px dashed #e0b98a;border-radius:14px;background:#fffaf0;padding:26px 14px;text-align:center;cursor:pointer;color:var(--sub);font-size:18px}
+  #wdrop.over,#wdrop:hover{border-color:var(--red);background:#ffe9e0;color:var(--ink)}
+  .wrule{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;border-bottom:1px dashed var(--line)}
+  .wrule.need{background:#fff3c4}
+  .wrule img{width:76px;height:60px;object-fit:contain;flex:none;border-radius:8px;background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/12px 12px}
+  .wrule .row{flex:1;gap:6px}
+  .wrule .a,.wrule .b{width:78px}
+  .wrule .w{width:130px}
+  #cpv{aspect-ratio:1;display:block}
+  .cst{font-size:16px;color:var(--sub)}
+  .chead{justify-content:space-between;margin:14px 0 6px;font-size:18px}
+  .chead b{font-weight:normal}
+  .wset{display:grid;gap:12px}
+  .wset label{display:flex;gap:10px;align-items:center}
+  .wset input[type=range]{flex:1;padding:0;accent-color:var(--red)}
+  .wset output{width:52px;text-align:right}
 </style>
 </head>
 <body>
 <header>
   <h1>🍑 빵부기 뽑기판 관리 <span class="ver" id="ver"></span></h1>
   <span><span class="dot" id="dot"></span><span id="conn">연결 중…</span></span>
-  <div class="url">방송 화면 주소 <code id="ourl"></code><button id="copy">복사</button></div>
+  <div class="url">뽑기판 방송 주소 <code id="ourl"></code><button id="copy">복사</button></div>
 </header>
 <div id="upbar">
   <button id="upBtn" disabled>최신 버전이에요</button>
@@ -84,7 +108,13 @@
   <div id="upmsg" role="status" hidden></div>
 </div>
 
-<main>
+<nav id="tabs">
+  <button id="tabBoard" aria-pressed="true">뽑기판</button>
+  <button id="tabWall" aria-pressed="false">풍벽지</button>
+  <button id="tabCatch" aria-pressed="false">캐치캐치</button>
+</nav>
+
+<main id="boardMain">
   <div style="display:flex;flex-direction:column;gap:16px">
     <section>
       <h2>SOOP 별풍선 자동 뽑기</h2>
@@ -101,7 +131,7 @@
       <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면 뽑기권 1장을 받고, 채팅에 <b>!17</b> 을 치면 17번이 뜯깁니다. <b>!뽑기</b> 는 아무 칸이나 뜯습니다.<br>
         뽑기권은 한 사람당 1장까지만 가질 수 있어서, 받으면 바로 뽑아야 합니다. 나눠 쏘기(5개+5개)나 다른 개수(20개 등)는 뽑기권이 생기지 않습니다.<br>
         이미 뜯은 번호를 치면 뽑기권은 그대로 남습니다.<br>
-        <b>도전미션</b>도 정한 개수와 정확히 같아야 합니다. 칸을 비워 두면 별풍선과 같은 개수를 씁니다. SOOP에서 새 도전미션은 최소 100개부터라서, 100개 이상으로 정해 두는 게 좋아요.</p>
+        <b>도전미션</b>도 정한 개수와 정확히 같아야 합니다. 칸을 비워 두면 별풍선과 같은 개수를 씁니다. 이미 열린 도전미션에는 22개처럼 적은 개수도 후원할 수 있으니, 뽑기 단가대로 두면 됩니다.</p>
       <div class="msg" id="msg3"></div>
 
       <h2 style="margin-top:14px">뽑기권 가진 시청자</h2>
@@ -196,6 +226,8 @@
     </section>
   </div>
 </main>
+<main id="wallMain" hidden></main>
+<main id="catchMain" hidden></main>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -486,8 +518,10 @@ function connect(){
   es.onopen = () => { $('dot').classList.add('on'); $('conn').textContent = '연결됨'; };
   es.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.link) renderLink(m.link);
+    if (m.link){ renderLink(m.link); window.renderCatchLink && renderCatchLink(m.link); }
     if (m.app) renderApp(m.app);
+    if (m.type === 'wall') window.renderWall && renderWall(m.wall);
+    if (m.type === 'catch') window.renderCatch && renderCatch(m.catch);
     if (m.state){
       const first = !state || state.id !== m.state.id;
       state = m.state; renderMini(); renderLog(); renderTickets(); renderFeed(); renderDesign();
@@ -503,6 +537,20 @@ function connect(){
   };
   es.onclose = () => { $('dot').classList.remove('on'); $('conn').textContent = appInfo && appInfo.up && appInfo.up.step === 'restart' ? '다시 켜는 중…' : appInfo && appInfo.kind === 'app' ? '뽑기판 꺼짐 — 앱을 켜 주세요' : '서버 꺼짐 — 시작.bat 을 켜 주세요'; setTimeout(connect, 2000); };
 }
+</script>
+<script src="/wall-admin.js"></script>
+<script src="/catch-admin.js"></script>
+<script>
+// ---- 위쪽 탭 (미리 보기는 그 탭을 처음 열 때 불러옴) ----
+const TABS = {board: ['tabBoard', 'boardMain'], wall: ['tabWall', 'wallMain', 'wpv', '/wall?edit=1'], catch: ['tabCatch', 'catchMain', 'cpv', '/catch?sound=0&pv=1']};
+function openTab(name){
+  for (const [k, [btn, main]] of Object.entries(TABS)){ $(main).hidden = k !== name; $(btn).setAttribute('aria-pressed', k === name); }
+  const [, , frame, src] = TABS[name];
+  if (frame && !$(frame).getAttribute('src')) $(frame).src = src;
+  try { sessionStorage.setItem('tab', name); } catch {}
+}
+for (const k of Object.keys(TABS)) $(TABS[k][0]).onclick = () => openTab(k);
+try { const t = sessionStorage.getItem('tab'); if (Object.hasOwn(TABS, t)) openTab(t); } catch {}
 connect();
 </script>
 </body>

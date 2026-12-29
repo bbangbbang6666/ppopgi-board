@@ -179,7 +179,8 @@ class SoopChat extends EventEmitter {
         } else if (p.op === '0018') {
           const f = p.fields;
           const count = Number(f[3]);
-          if (f.length >= 4 && count > 0) this.emit('balloon', { id: cleanId(f[1]), nick: f[2] || f[1], count });
+          // 8번째 칸 = SOOP 별풍선 그림 이름, 9번째 칸이 1이면 그림 없는 기본 별풍선 (풍벽지에서 씀)
+          if (f.length >= 4 && count > 0) this.emit('balloon', { id: cleanId(f[1]), nick: f[2] || f[1], count, file: f[8] === '1' ? '' : f[7] || '' });
         } else if (p.op === '0121') { // 도전미션·대결미션 (안에 JSON이 들어 있음). 도전미션 후원만 씀
           const raw = p.fields.find((s) => s.trim().startsWith('{'));
           let j = null;

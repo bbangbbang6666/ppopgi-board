@@ -5,7 +5,7 @@ const src = path.join(__dirname, '..');
 const dst = path.join(__dirname, 'board');
 fs.rmSync(dst, { recursive: true, force: true });
 fs.mkdirSync(dst, { recursive: true });
-for (const f of ['server.js', 'soop.js', 'overlay.html', 'control.html']) fs.copyFileSync(path.join(src, f), path.join(dst, f));
+for (const f of ['server.js', 'soop.js', 'overlay.html', 'control.html', 'wall.js', 'wall.html', 'wall-admin.js', 'catch.js', 'catch.html', 'catch-admin.js']) fs.copyFileSync(path.join(src, f), path.join(dst, f));
 fs.cpSync(path.join(src, 'assets'), path.join(dst, 'assets'), { recursive: true });
 // 관리 화면에 보여 줄 '나온 날·바뀐 점' (판 목록에서 가져옴)
 const { date, note } = JSON.parse(fs.readFileSync(path.join(src, 'manifest.json'), 'utf8'));

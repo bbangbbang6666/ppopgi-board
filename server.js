@@ -1,6 +1,8 @@
 // 빵부기 뽑기판 - 작은 서버 (설치할 것 없음, Node만 있으면 됨)
 // 관리 화면:  http://127.0.0.1:7777/
 // 방송 화면:  http://127.0.0.1:7777/overlay   (프릭샷플러스 '웹 페이지' 소스에 넣기)
+// 풍벽지:     http://127.0.0.1:7777/wall      (후원 카드가 쌓이는 화면, wall.js)
+// 캐치캐치:   http://127.0.0.1:7777/catch     (채팅으로 닉네임 모으기·추첨, catch.js)
 // 앱(설치 프로그램) 안에서 켜지면 앱이 global.ppopgiHost 를 넣어 줌. 폴더판(시작.bat)에서는 없음
 const HOST = global.ppopgiHost || null;
 if (!HOST) process.title = '빵부기 뽑기판 서버 (방송 중에는 이 창을 닫지 마세요)';
@@ -9,6 +11,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { SoopChat } = require('./soop');
+const createWall = require('./wall');
+const createCatch = require('./catch');
 const updater = HOST ? null : require('./updater');
 
 const PORT = Number(process.env.PORT) || 7777;
@@ -159,6 +163,8 @@ function broadcast(msg) {
   for (const s of clients) { try { s.write(frame); } catch {} }
 }
 const link = { status: '꺼짐', ok: false };
+const wall = createWall({ dataDir: DATA_DIR, broadcast, imageKind });   // 풍벽지
+const catcher = createCatch({ dataDir: DATA_DIR, broadcast });       // 캐치캐치
 // 버전 (새 버전이 나오면 알려 주고, 바꾸는 건 관리 화면 '업데이트' 버튼을 누르거나 다음에 켤 때)
 let about = {};
 if (HOST) { try { about = JSON.parse(fs.readFileSync(path.join(DIR, 'about.json'), 'utf8')); } catch {} }
@@ -256,7 +262,7 @@ function liveUpdate(list) {
 
 // ---- 별풍선 → 뽑기권, 채팅 !번호 → 뜯기 ----
 const per = () => Math.max(1, Number(state.soop.per) || 10);
-const mper = () => Math.max(1, Number(state.soop.mper) || per()); // 도전미션 개수 (0 = 일반 별풍선과 같음). 새 도전미션은 SOOP에서 최소 100개라 따로 정함
+const mper = () => Math.max(1, Number(state.soop.mper) || per()); // 도전미션 개수 (0 = 일반 별풍선과 같음). 도전미션만 다른 개수로 받고 싶을 때 씀
 const howTo = () => (mper() === per() ? `별풍선 딱 ${per()}개` : `별풍선 딱 ${per()}개 또는 도전미션 딱 ${mper()}개`) + ' = 1장';
 const noTicketToastAt = new Map();
 
@@ -316,8 +322,16 @@ soop.on('status', (status, ok) => {
   broadcast({ type: 'link', link });
   console.log('  [SOOP] ' + status);
 });
-soop.on('balloon', onBalloon);
-soop.on('chat', onChat);
+function onDonate(b) {   // 풍벽지에서 문제가 나도 뽑기권은 꼭 나가게
+  try { wall.add(b); } catch (e) { console.log('  [!] 풍벽지 카드를 만들지 못했어요: ' + e.message); }
+  onBalloon(b);
+}
+soop.on('balloon', onDonate);
+function onAnyChat(c) {   // 캐치캐치에서 문제가 나도 뽑기는 꼭 되게
+  try { catcher.onChat(c); } catch (e) { console.log('  [!] 캐치캐치가 채팅을 읽지 못했어요: ' + e.message); }
+  onChat(c);
+}
+soop.on('chat', onAnyChat);
 if (state.soop.on && state.soop.bjid) soop.start(state.soop.bjid);
 
 // ---- 업데이트 버튼 ----
@@ -338,6 +352,7 @@ async function runUpdate() {
   setUp({ step: 'restart' });
   setTimeout(() => {
     saveNow(); stopped = true;
+    wall.stop(); catcher.stop();
     soop.stop();
     if (isChild) process.exit(RESTART);
     for (const s of clients) s.destroy();
@@ -375,7 +390,7 @@ function startUpdate() {
   if (!app.newer || !app.newer.ready) return { error: '지금은 업데이트할 것이 없어요.' };
   if (!HOST) { runUpdate(); return {}; }
   setUp({ step: 'restart' });
-  setTimeout(() => { saveNow(); HOST.installUpdate(); }, 400);
+  setTimeout(() => { saveNow(); wall.stop(); catcher.stop(); HOST.installUpdate(); }, 400);
   return {};
 }
 
@@ -409,6 +424,12 @@ async function handle(req, res) {
 
   if (req.method === 'GET' && (p === '/' || p === '/control')) return sendFile(res, 'control.html', 'text/html');
   if (req.method === 'GET' && p === '/overlay') return sendFile(res, 'overlay.html', 'text/html');
+  if (req.method === 'GET' && p === '/wall') return sendFile(res, 'wall.html', 'text/html');
+  if (req.method === 'GET' && p === '/wall-admin.js') return sendFile(res, 'wall-admin.js', 'text/javascript');
+  if (req.method === 'GET' && p === '/catch') return sendFile(res, 'catch.html', 'text/html');
+  if (req.method === 'GET' && p === '/catch-admin.js') return sendFile(res, 'catch-admin.js', 'text/javascript');
+  if (await catcher.handle(req, res, url, { send, readBody })) return;
+  if (await wall.handle(req, res, url, { send, readBody, safeDecode })) return;
   if (req.method === 'GET' && p === '/api/state') return send(res, 200, state);
   if (req.method === 'GET' && p.startsWith('/assets/')) {
     const name = path.basename(safeDecode(p));
@@ -540,8 +561,8 @@ async function handle(req, res) {
   if (p === '/api/fake') { // 시험용: 진짜 방송 없이 별풍선·채팅 흉내
     const id = String(body.id || 'test').trim().toLowerCase();
     const nick = String(body.nick || id).slice(0, 20);
-    if (body.kind === 'balloon' || body.kind === 'mission') onBalloon({ id, nick, count: clampInt(body.count, 1, 100000, 10), mission: body.kind === 'mission' });
-    else onChat({ id, nick, msg: String(body.msg || '').trim() });
+    if (body.kind === 'balloon' || body.kind === 'mission') onDonate({ id, nick, count: clampInt(body.count, 1, 100000, 10), mission: body.kind === 'mission' });
+    else onAnyChat({ id, nick, msg: String(body.msg || '').trim() });
     return send(res, 200, { ok: true });
   }
 
@@ -565,6 +586,8 @@ server.on('upgrade', (req, sock) => {
   sock.setNoDelay(true);
   clients.add(sock);
   wsSend(sock, stateMsg());
+  wsSend(sock, wall.msg());
+  wsSend(sock, catcher.msg());
   const ping = setInterval(() => { try { sock.write(Buffer.from([0x89, 0])); } catch {} }, 25000);
   const bye = () => { clearInterval(ping); clients.delete(sock); };
   sock.on('data', (d) => { if ((d[0] & 0x0f) === 8) { bye(); sock.end(); } }); // 받는 내용은 쓰지 않음 (닫기만 처리)
@@ -592,6 +615,8 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  ★ 빵부기 뽑기판 서버가 켜졌습니다 ★${app.version ? `  (${app.version}판)` : ''}`);
   console.log(`  관리 화면 : http://127.0.0.1:${PORT}/`);
   console.log(`  방송 화면 : http://127.0.0.1:${PORT}/overlay`);
+  console.log(`  풍벽지    : http://127.0.0.1:${PORT}/wall`);
+  console.log(`  캐치캐치  : http://127.0.0.1:${PORT}/catch`);
   console.log('  이 창을 닫으면 뽑기판이 멈춥니다. 방송 중에는 켜 두세요.');
   console.log('');
 });
