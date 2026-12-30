@@ -1,15 +1,23 @@
 {
- "version": 10,
+ "version": 11,
  "date": "2026-12-31",
- "note": "업데이트 버튼에서 새 버전을 바로 확인할 수 있음, 앱도 10분마다 확인",
+ "note": "관리 화면 디자인 5개 중에서 고르기, 풍벽지 카드를 개수 순서대로 정렬하고 그룹으로 묶기",
  "files": {
+  "admin.css": {
+   "sha256": "9f2b6e96b96402d9059aeb6df1154d361dfd768c2e324cf2bca862b9fdc4ad58",
+   "size": 20069
+  },
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
    "size": 385802
   },
+  "assets/logo.png": {
+   "sha256": "66581051a73e627a61549977282a31242ca9c15e934ab38d65f1384eb5140376",
+   "size": 31514
+  },
   "catch-admin.js": {
-   "sha256": "f4b967c586866890488d68f68e0cbc95723b384cf367a5e01b67b0b54d7e14d0",
-   "size": 9540
+   "sha256": "c51c4dc0f090f734e304fa8a0aa1da6da2f5ccdef7b9d64ebc63b22591376085",
+   "size": 9503
   },
   "catch.html": {
    "sha256": "4808fe5ab39faccdd7c299dfe44e46c27eca932e567a77f2a0b57a8eef1921e2",
@@ -20,8 +28,8 @@
    "size": 9726
   },
   "control.html": {
-   "sha256": "61b6ae7812f1753430d0db089a42337664031611860c97655ac5d4849e4a23ff",
-   "size": 33609
+   "sha256": "d9325401d21c1e45d97bb56c1a8d5b72c610b74cbedb62c39a8b84a08b4c9aa0",
+   "size": 30210
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -36,8 +44,8 @@
    "size": 56373
   },
   "server.js": {
-   "sha256": "26d5e8542efa80a75fa24b6133a6e3323eaafcffa472a4f83bf4b036a15a6a84",
-   "size": 30787
+   "sha256": "f40a6b3e67e1fc448ee74ef7b32853f7c86bfd516a6628076de369203f0be070",
+   "size": 31713
   },
   "soop.js": {
    "sha256": "536cb9500aa40488af7e7b848dcbdf003eab5cc2851ea2accdb9758589f0f1d2",
@@ -48,24 +56,24 @@
    "size": 7778
   },
   "wall-admin.js": {
-   "sha256": "3eb76d4c1e045d0d297699ac3e3e288ade10d4b344ce2a6a008ac70737026f8e",
-   "size": 15688
+   "sha256": "e97155e92f7c676c9fa51a8b49b9e28d6565acc18d41f9610ff330b0bf4cb67b",
+   "size": 16955
   },
   "wall.html": {
-   "sha256": "08954df3346787b00c3db32382e33c40b12d908796afcfbc0b725b14184ca399",
-   "size": 12998
+   "sha256": "b6eadb2e62fed7110f7d947a33274f7f4684d72ae40ab8428ca3ecdd04ef4226",
+   "size": 21416
   },
   "wall.js": {
-   "sha256": "c1fe8255ef8162b75679928ec91fe53c5d8a08360f491125be7a74b3e79ee5b3",
-   "size": 21404
+   "sha256": "6bed1ed4b5696fa00f1a70fa17b3e274ac8946de5268e0016ea8a70940b62890",
+   "size": 24888
   },
   "사용법.txt": {
-   "sha256": "cd3918e69078d3db8b00c1d5118201021d5e942acdc762f36be6bbecd18eeb04",
-   "size": 6835
+   "sha256": "5856d4d403b91b2db366556527361217375a687e9877869466dab88ec1eaea73",
+   "size": 7519
   },
   "설명서.html": {
-   "sha256": "04f19d760d707f7a5dcef532095e53fd44ef6e1822b386f28072a95b429fa4c8",
-   "size": 1402371
+   "sha256": "ef646e25f5768acc38e3998076a388913636fc4df6da444c2bffdeece9d4e04a",
+   "size": 1624516
   },
   "실시간수정_보기.png": {
    "sha256": "d35050c271b1b1d99f9048239d31735e5a7e1757fbb144153e4d8735bacf34ed",

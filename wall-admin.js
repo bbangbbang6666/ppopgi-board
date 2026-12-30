@@ -2,59 +2,74 @@
 (() => {
 const WALL = location.origin + '/wall';
 $('wallMain').innerHTML = `
-  <div class="col">
+  <div class="col cs">
     <section>
       <h2>풍벽지 미리 보기</h2>
       <iframe id="wpv" title="풍벽지 미리 보기"></iframe>
-      <div class="row" style="margin-top:10px">
+      <div class="fields">
+        <label class="fld"><span class="lab">정렬 순서</span><span class="ctl"><select id="wsort"><option value="time">들어온 순</option><option value="up">개수 적은 순 (1, 2, 3…)</option><option value="down">개수 많은 순</option></select></span></label>
+      </div>
+      <div class="row">
         <button id="wundo">되돌리기</button>
-        <button id="wauto">자동 정렬</button>
+        <button id="wauto">옮긴 카드 제자리로</button>
         <button id="wshow">방송에서 숨기기</button>
         <button class="danger" id="wclear">모두 비우기</button>
       </div>
-      <p class="hint">카드를 <b>끌면</b> 원하는 곳으로 옮겨지고 방송 화면도 바로 바뀝니다. 카드에 마우스를 올리면 떼는 버튼이 나옵니다.<br>
-        '자동 정렬'을 누르면 손으로 옮긴 카드가 제자리로 돌아갑니다.</p>
+      <p class="hint">카드를 끌어 <b>다른 카드 옆에 놓으면</b> 착 붙어서 한 그룹이 됩니다. 빈 곳에 놓으면 그 자리로 옮겨집니다.</p>
+      <details class="help"><summary>자세히</summary><ul>
+        <li>카드에 마우스를 올리면 떼는 버튼이 나옵니다.</li>
+        <li>그룹의 파란 손잡이를 끌면 그룹이 한꺼번에 움직입니다. <b>그룹 풀기</b>를 누르면 모두 풀려서 제자리로 돌아갑니다.</li>
+        <li>그룹 안의 카드를 멀리 끌면 그 카드만 빠집니다.</li>
+        <li>묶지 않고 다른 카드 옆에 두려면 <b>Shift</b> 키를 누른 채 놓으세요.</li>
+        <li>'옮긴 카드 제자리로'를 누르면 손으로 옮긴 카드와 그룹이 제자리로 돌아갑니다. 그룹은 풀리지 않습니다.</li>
+      </ul></details>
       <div class="msg" id="wmsg"></div>
     </section>
+  </div>
+  <div class="col ca">
     <section>
       <h2>방송에 넣기</h2>
-      <div class="row"><code id="wurl" style="font-size:17px"></code><button id="wcopy">복사</button></div>
-      <p class="hint">프릭샷플러스에 '웹 페이지' 소스를 하나 더 만들고 이 주소를 넣으세요. 크기는 <b>가로 1920, 세로 1080</b>으로 하고 화면에 꽉 채우면 됩니다. 배경은 투명합니다.</p>
+      <div class="row"><code id="wurl"></code><button id="wcopy">복사</button></div>
+      <p class="hint">프릭샷플러스에 '웹 페이지' 소스를 하나 더 만들고 이 주소를 넣으세요. 크기는 <b class="nb">가로 1920, 세로 1080</b>으로 하고 화면에 꽉 채우면 됩니다. 배경은 투명합니다.</p>
     </section>
     <section>
-      <h2>들어온 후원 <span id="wtotal" style="font-size:15px;color:var(--sub)"></span></h2>
-      <p class="hint" style="margin:0 0 8px">후원이 오면 닉네임과 풍선 그림이 저절로 벽지에 붙습니다. <b>떼기</b>를 눌러도 여기에는 남아 있어서 다시 붙일 수 있습니다.</p>
+      <h2>들어온 후원 <span id="wtotal"></span></h2>
+      <p class="hint">후원이 오면 닉네임과 풍선 그림이 저절로 벽지에 붙습니다. <b>떼기</b>를 눌러도 여기에는 남아 있어서 다시 붙일 수 있습니다.</p>
       <ul class="log" id="wlist"></ul>
       <div class="msg" id="wmsg2" role="status"></div>
     </section>
   </div>
-  <div class="col">
+  <div class="col cc">
     <section>
-      <h2>위플랩 그림 등록 <span id="wsaved" style="font-size:15px;color:var(--ok)"></span></h2>
+      <h2>위플랩 그림 등록 <span id="wsaved" class="ok"></span></h2>
       <div id="wdrop" tabindex="0" role="button">그림을 여기에 끌어다 놓거나 눌러서 고르세요</div>
       <input type="file" id="wfile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
-      <p class="hint">위플랩에 올린 <b>원본 그림</b>이 가장 선명합니다. 위플랩 '후원 관리'에서 저장한 카드를 넣으면 개수를 읽고 이름표를 잘라 냅니다.<br>
-        등록하지 않은 개수는 SOOP 시그니처나 일반 풍선 그림이 저절로 나옵니다. 위플랩에서 그림을 바꾸면 여기에도 다시 넣어 주세요.</p>
+      <p class="hint">위플랩에 올린 <b>원본 그림</b>이 가장 선명합니다.</p>
+      <details class="help"><summary>자세히</summary><ul>
+        <li>위플랩 '후원 관리'에서 저장한 카드를 넣으면 개수를 읽고 이름표를 잘라 냅니다.</li>
+        <li>등록하지 않은 개수는 SOOP 시그니처나 일반 풍선 그림이 저절로 나옵니다.</li>
+        <li>위플랩에서 그림을 바꾸면 여기에도 다시 넣어 주세요.</li>
+      </ul></details>
       <div class="msg" id="wmsg3" role="status"></div>
       <div id="wrules"></div>
     </section>
     <section>
       <h2>모양 설정</h2>
       <div class="wset">
-        <label>쌓는 자리 <select id="wcorner"><option value="lb">왼쪽 아래</option><option value="rb">오른쪽 아래</option><option value="lt">왼쪽 위</option><option value="rt">오른쪽 위</option></select></label>
-        <label>카드 크기 <input id="wsize" type="range" min="40" max="250" step="5"><output></output></label>
-        <label>최대 높이 <input id="wmaxH" type="range" min="20" max="100" step="5"><output></output></label>
-        <label>최대 너비 <input id="wmaxW" type="range" min="10" max="100" step="5"><output></output></label>
-        <label><span>한 사람 이름표 <input id="wrows" type="number" min="1" max="30" style="width:75px"> 줄까지 (넘으면 ×15처럼 묶기)</span></label>
-        <label><span>별풍선 <input id="wmin" type="number" min="1" style="width:90px"> 개 이상만 보이기</span></label>
+        <label class="fld"><span class="lab">쌓는 자리</span><span class="ctl"><select id="wcorner"><option value="lb">왼쪽 아래</option><option value="rb">오른쪽 아래</option><option value="lt">왼쪽 위</option><option value="rt">오른쪽 위</option></select></span></label>
+        <label class="fld"><span class="lab">카드 크기</span><span class="ctl"><input id="wsize" type="range" min="40" max="250" step="5"><output></output></span></label>
+        <label class="fld"><span class="lab">최대 높이</span><span class="ctl"><input id="wmaxH" type="range" min="20" max="100" step="5"><output></output></span></label>
+        <label class="fld"><span class="lab">최대 너비</span><span class="ctl"><input id="wmaxW" type="range" min="10" max="100" step="5"><output></output></span></label>
+        <label class="fld"><span class="lab">한 사람 이름표</span><span class="ctl"><input id="wrows" class="num" type="number" min="1" max="30"> 줄까지</span></label>
+        <label class="fld"><span class="lab">별풍선</span><span class="ctl"><input id="wmin" class="num" type="number" min="1"> 개 이상만 보이기</span></label>
       </div>
-      <p class="hint">자리가 모자라면 긴 더미부터 저절로 묶이고, 그래도 모자라면 카드가 작아집니다.</p>
+      <p class="hint">이름표가 정한 줄을 넘으면 ×15처럼 묶입니다. 자리가 모자라면 긴 더미부터 저절로 묶이고, 그래도 모자라면 카드가 작아집니다.</p>
       <div class="msg" id="wmsg4"></div>
     </section>
     <section>
-      <h2>내 SOOP 풍선 <span id="wsinfo" style="font-size:15px;color:var(--sub)"></span></h2>
-      <p class="hint" style="margin:0">후원이 오면 아래 그림이 저절로 붙습니다. 그림을 누르면 <b>시험용 카드</b>가 한 장 붙어서 방송 전에 모양을 볼 수 있습니다.</p>
-      <div class="row" style="margin-top:10px"><button id="wsload">목록 다시 불러오기</button></div>
+      <h2>내 SOOP 풍선 <span id="wsinfo"></span></h2>
+      <p class="hint">후원이 오면 아래 그림이 저절로 붙습니다. 그림을 누르면 <b>시험용 카드</b>가 한 장 붙어서 방송 전에 모양을 볼 수 있습니다.</p>
+      <div class="row"><button id="wsload">목록 다시 불러오기</button></div>
       <div class="msg" id="wmsg5" role="status"></div>
       <div id="wsoop"></div>
     </section>
@@ -83,6 +98,7 @@ for (const k of NUM){
     timers[k] = setTimeout(() => { timers[k] = 0; if (Number(el.value) > 0) call('cfg', {[k]: Number(el.value)}, 'wmsg4'); }, el.type === 'range' ? 80 : 500);
   };
 }
+$('wsort').onchange = () => call('cfg', {sort: $('wsort').value});
 $('wcorner').onchange = () => call('cfg', {corner: $('wcorner').value}, 'wmsg4');
 
 // ---- 그림 올리기 ----
@@ -177,7 +193,8 @@ function renderRules(){
 function render(){
   const c = wall.cfg;
   $('wundo').disabled = !wall.canUndo;
-  $('wauto').disabled = !Object.keys(wall.pins).length;
+  $('wauto').disabled = !Object.keys(wall.pins).length && !wall.groups.some(g => g.x !== undefined);
+  $('wsort').value = c.sort;
   const all = [...wall.cards.map(x => ({...x, on: true})), ...wall.off].sort((a, b) => b.id - a.id);
   $('wclear').disabled = !all.length;
   $('wshow').textContent = c.show ? '방송에서 숨기기' : '방송에 다시 보이기';
@@ -190,10 +207,10 @@ function render(){
   const sum = wall.cards.reduce((s, x) => s + x.count, 0);
   $('wtotal').textContent = all.length ? `벽지에 ${wall.cards.length}장, 별풍선 ${sum.toLocaleString()}개` : '';
   const ul = $('wlist'), top = ul.scrollTop; ul.textContent = '';
-  if (!all.length) ul.innerHTML = '<li style="color:var(--sub)">아직 들어온 후원이 없습니다.</li>';
+  if (!all.length) ul.innerHTML = '<li class="none">아직 들어온 후원이 없습니다.</li>';
   for (const x of all){
     const li = document.createElement('li'); if (!x.on) li.className = 'off';
-    li.innerHTML = '<span class="t"></span><img alt="" loading="lazy"><span style="flex:1;min-width:0;overflow-wrap:anywhere"></span><button style="padding:2px 9px;font-size:15px"></button>';
+    li.innerHTML = '<span class="t"></span><img alt="" loading="lazy"><span class="tx"></span><button></button>';
     const [t, im, tx, b] = li.children;
     t.textContent = new Date(x.t).toTimeString().slice(0, 5);
     im.src = x.src;

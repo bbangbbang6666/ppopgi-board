@@ -1,234 +1,161 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-skin="studio">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>뿌뿌_방송도우미 관리</title>
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<style>
-  :root{--bg:#fdf3e1;--panel:#fff;--ink:#3a2614;--sub:#8a6f55;--red:#d62828;--line:#ead8bd;--ok:#2e9e4f}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Jua','Malgun Gothic',sans-serif;font-size:17px}
-  header{background:var(--red);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  header h1{margin:0;font-size:26px;font-weight:normal}
-  .dot{width:11px;height:11px;border-radius:50%;background:#aaa;display:inline-block;margin-right:6px}
-  .dot.on{background:#7cff9a}
-  .url{margin-left:auto;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.18);padding:6px 10px;border-radius:10px}
-  .url code{font-size:15px}
-  main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1400px;margin:0 auto}
-  @media (max-width:900px){main{grid-template-columns:1fr}}
-  section{background:var(--panel);border-radius:16px;padding:16px;box-shadow:0 3px 0 var(--line)}
-  h2{margin:0 0 12px;font-size:21px;font-weight:normal;color:var(--red)}
-  button{font-family:inherit;font-size:17px;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#f1e4cf;color:var(--ink)}
-  button:hover{filter:brightness(.95)}
-  button.main{background:var(--red);color:#fff;font-size:22px;padding:12px 22px}
-  button.danger{background:#5a3b23;color:#fff}
-  input,select{font-family:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#fffdf8;color:var(--ink);min-width:0}
-  input[type=color]{padding:2px;width:44px;height:38px}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .mini{display:grid;gap:4px;margin-top:14px}
-  .mini button{padding:6px 0;font-size:15px;border-radius:6px;background:#ffe9a8}
-  .mini button.open{background:#e9ddd0;color:#a08b77;cursor:default}
-  .mini button.win{color:#fff}
-  .hint{color:var(--sub);font-size:15px;margin:8px 0 0}
-  .msg{min-height:22px;color:var(--red);margin-top:8px}
-  .log{max-height:260px;overflow:auto;margin:0;padding:0;list-style:none}
-  .log li{padding:6px 4px;border-bottom:1px dashed var(--line);display:flex;gap:8px}
-  .log .t{color:var(--sub);width:54px;flex:none}
-  .pz{width:100%;border-collapse:collapse}
-  .pz td{padding:4px 3px}
-  .pz input{width:100%}
-  .pz .n{width:70px}.pz .c{width:70px}
-  .sum{margin-top:10px;padding:10px;border-radius:10px;background:#fff6e2}
-  iframe{width:100%;aspect-ratio:1087/1447;border:0;border-radius:12px;
-    background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/24px 24px}
-  label.chk{display:flex;gap:6px;align-items:center;color:var(--sub)}
-  .ver{font-size:14px;opacity:.85}
-  .themes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-  @media (max-width:560px){.themes{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  .theme{padding:6px;border-radius:12px;background:#f6ecdc;border:3px solid transparent;display:flex;flex-direction:column;gap:5px;align-items:stretch;font-size:15px}
-  .theme.on{border-color:var(--red);background:#ffe9e0}
-  .th{aspect-ratio:1087/1447;border-radius:8px;position:relative;overflow:hidden;border:2px solid rgba(0,0,0,.25)}
-  .th .tb{position:absolute;left:14%;right:14%;top:7%;height:11%;border-radius:999px}
-  .th .tp{position:absolute;left:28%;right:28%;top:22%;height:16%;border-radius:6px}
-  .th .tg{position:absolute;left:5%;right:5%;top:42%;height:46%;border-radius:6px}
-  .th .tr{position:absolute;left:22%;right:22%;top:91%;height:5%;border-radius:3px}
-  .dz{margin-top:12px;display:grid;gap:10px}
-  .dz[disabled]{opacity:.45}
-  .dz label{display:flex;gap:8px;align-items:center}
-  .dz label input{flex:1}
-  .charpv{width:54px;height:54px;object-fit:contain;border-radius:8px;background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/12px 12px}
-  #upbar{background:#fffaf0;border-bottom:3px solid var(--line);padding:10px 20px;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}
-  #upbar.new{background:#fff3c4;border-color:#f0c040}
-  #upbar .inf{color:var(--sub);font-size:16px}
-  #upbar .inf b{color:var(--ink);font-weight:normal}
-  #upmsg{flex-basis:100%;font-size:16px;color:#5a2229}
-  #upmsg.bad{color:var(--red)}
-  #upBtn{min-width:190px}
-  #upBtn:disabled{background:#e9e2d6;color:#6f6252;cursor:default;filter:none}
-  #upBtn:not(.go){background:#e9e2d6;color:#6f6252}
-  #upBtn.go{background:var(--red);color:#fff;font-size:19px;padding:11px 20px;animation:upglow 1.4s ease-in-out infinite}
-  @keyframes upglow{50%{box-shadow:0 0 0 7px rgba(214,40,40,.22)}}
-  @media (prefers-reduced-motion:reduce){#upBtn.go{animation:none}}
-  main[hidden]{display:none}
-  button:disabled{opacity:.5;cursor:default}
-  #upBtn:disabled{opacity:1}
-  #tabs{display:flex;gap:8px;padding:14px 16px 0;max-width:1400px;margin:0 auto}
-  #tabs button{font-size:20px;padding:10px 24px}
-  #tabs button[aria-pressed=true]{background:var(--red);color:#fff}
-  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
-  #wpv{aspect-ratio:16/9;display:block}
-  #wdrop{border:3px dashed #e0b98a;border-radius:14px;background:#fffaf0;padding:26px 14px;text-align:center;cursor:pointer;color:var(--sub);font-size:18px}
-  #wdrop.over,#wdrop:hover{border-color:var(--red);background:#ffe9e0;color:var(--ink)}
-  .wrule{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;border-bottom:1px dashed var(--line)}
-  .wrule.need{background:#fff3c4}
-  .wrule img{width:76px;height:60px;object-fit:contain;flex:none;border-radius:8px;background:repeating-conic-gradient(#e7dccb 0 25%,#f6efe3 0 50%) 0 0/12px 12px}
-  .wrule .row{flex:1;gap:6px}
-  .wrule .a,.wrule .b{width:78px}
-  .wrule .w{width:130px}
-  #cpv{aspect-ratio:1;display:block}
-  .cst{font-size:16px;color:var(--sub)}
-  .chead{justify-content:space-between;margin:14px 0 6px;font-size:18px}
-  .chead b{font-weight:normal}
-  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
-  .bgrid button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:6px 4px;font-size:15px;background:#fff8ea;border:2px solid var(--line)}
-  .bgrid button:hover{border-color:var(--red)}
-  .bgrid img{width:100%;height:56px;object-fit:contain}
-  #wsoop h3{margin:12px 0 0;font-size:17px;font-weight:normal}
-  #wsoop details{margin-top:10px}
-  #wsoop summary{cursor:pointer;font-size:17px}
-  #wlist{max-height:460px}
-  #wlist li{align-items:center}
-  #wlist img{width:52px;height:36px;object-fit:contain;flex:none}
-  #wlist li.off{color:var(--sub)}
-  #wlist li.off img{opacity:.4}
-  .wset{display:grid;gap:12px}
-  .wset label{display:flex;gap:10px;align-items:center}
-  .wset input[type=range]{flex:1;padding:0;accent-color:var(--red)}
-  .wset output{width:52px;text-align:right}
-</style>
+<link rel="stylesheet" href="/admin.css">
 </head>
 <body>
-<header>
-  <h1>🍑 뿌뿌_방송도우미 <span class="ver" id="ver"></span></h1>
-  <span><span class="dot" id="dot"></span><span id="conn">연결 중…</span></span>
-  <div class="url">뽑기판 방송 주소 <code id="ourl"></code><button id="copy">복사</button></div>
-</header>
-<div id="upbar">
-  <button id="upBtn" disabled>확인하는 중…</button>
-  <span class="inf">현재 파일: <b id="upNow"></b></span>
-  <span class="inf">마지막 업데이트: <b id="upAt"></b></span>
-  <span class="inf">마지막 확인: <b id="upChk"></b></span>
-  <div id="upmsg" role="status" hidden></div>
+<div id="top">
+  <div id="brand">
+    <img src="/assets/logo.png" alt="">
+    <div>
+      <h1>뿌뿌_방송도우미 <span class="ver" id="ver"></span></h1>
+      <div class="live"><span class="dot" id="dot"></span><span id="conn">연결 중…</span></div>
+    </div>
+    <p id="by">made by soop 빵뿌0 (with FROG)</p>
+  </div>
+  <nav id="tabs">
+    <button id="tabBoard" aria-pressed="true">뽑기판</button>
+    <button id="tabWall" aria-pressed="false">풍벽지</button>
+    <button id="tabCatch" aria-pressed="false">캐치캐치</button>
+  </nav>
+  <div id="upbar">
+    <button id="upBtn" disabled>확인하는 중…</button>
+    <span class="inf">현재 파일: <b id="upNow"></b></span>
+    <span class="inf">마지막 업데이트: <b id="upAt"></b></span>
+    <span class="inf">마지막 확인: <b id="upChk"></b></span>
+    <button id="skinBtn" popovertarget="skinBox">화면 디자인</button>
+    <div id="upmsg" role="status" hidden></div>
+  </div>
+</div>
+<div id="skinBox" popover>
+  <h2>화면 디자인</h2>
+  <p class="hint">누르면 바로 바뀝니다. 이 관리 화면만 바뀌고, 방송에 나오는 화면은 그대로입니다.</p>
+  <div id="skins"></div>
+  <div class="msg" id="msgskin" role="status"></div>
 </div>
 
-<nav id="tabs">
-  <button id="tabBoard" aria-pressed="true">뽑기판</button>
-  <button id="tabWall" aria-pressed="false">풍벽지</button>
-  <button id="tabCatch" aria-pressed="false">캐치캐치</button>
-</nav>
-
 <main id="boardMain">
-  <div style="display:flex;flex-direction:column;gap:16px">
+  <div class="col ca">
     <section>
       <h2>SOOP 별풍선 자동 뽑기</h2>
-      <div class="row">
-        <label>방송국 아이디 <input id="bjid" placeholder="예: abcd1234" style="width:170px"></label>
-        <label>별풍선 <input id="per" type="number" min="1" style="width:80px">개 = 뽑기권 1장</label>
-        <label>도전미션 <input id="mper" type="number" min="1" placeholder="같음" style="width:80px">개 = 뽑기권 1장</label>
+      <div class="fields">
+        <label class="fld"><span class="lab">방송국 아이디</span><span class="ctl"><input id="bjid" class="grow" placeholder="예: abcd1234"></span></label>
+        <label class="fld"><span class="lab">별풍선</span><span class="ctl"><input id="per" class="num" type="number" min="1"> 개 = 뽑기권 1장</span></label>
+        <label class="fld"><span class="lab">도전미션</span><span class="ctl"><input id="mper" class="num" type="number" min="1" placeholder="같음"> 개 = 뽑기권 1장</span></label>
       </div>
-      <div class="row" style="margin-top:10px">
-        <button class="main" id="linkOn" style="font-size:18px;padding:9px 16px">연결하기</button>
+      <div class="row">
+        <button class="main" id="linkOn">연결하기</button>
         <button id="linkOff">끊기</button>
         <span><span class="dot" id="ldot"></span><span id="lstat">꺼짐</span></span>
       </div>
-      <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면 뽑기권 1장을 받고, 채팅에 <b>!17</b> 을 치면 17번이 뜯깁니다. <b>!뽑기</b> 는 아무 칸이나 뜯습니다.<br>
-        뽑기권은 한 사람당 1장까지만 가질 수 있어서, 받으면 바로 뽑아야 합니다. 나눠 쏘기(5개+5개)나 다른 개수(20개 등)는 뽑기권이 생기지 않습니다.<br>
-        이미 뜯은 번호를 치면 뽑기권은 그대로 남습니다.<br>
-        <b>도전미션</b>도 정한 개수와 정확히 같아야 합니다. 칸을 비워 두면 별풍선과 같은 개수를 씁니다. 이미 열린 도전미션에는 22개처럼 적은 개수도 후원할 수 있으니, 뽑기 단가대로 두면 됩니다.</p>
+      <p class="hint">시청자가 별풍선을 <b>정확히</b> 위 개수만큼 쏘면 뽑기권 1장을 받고, 채팅에 <b>!17</b>을 치면 17번이 뜯깁니다.</p>
+      <details class="help"><summary>자세히</summary><ul>
+        <li>채팅에 <b>!뽑기</b>를 치면 아무 칸이나 뜯습니다.</li>
+        <li>뽑기권은 한 사람당 1장까지만 가질 수 있어서, 받으면 바로 뽑아야 합니다.</li>
+        <li>나눠 쏘기(5개+5개)나 다른 개수(20개 등)는 뽑기권이 생기지 않습니다.</li>
+        <li>이미 뜯은 번호를 치면 뽑기권은 그대로 남습니다.</li>
+        <li><b>도전미션</b>도 정한 개수와 정확히 같아야 합니다. 칸을 비워 두면 별풍선과 같은 개수를 씁니다.</li>
+        <li>이미 열린 도전미션에는 22개처럼 적은 개수도 후원할 수 있으니, 뽑기 단가대로 두면 됩니다.</li>
+      </ul></details>
       <div class="msg" id="msg3"></div>
 
-      <h2 style="margin-top:14px">뽑기권 가진 시청자</h2>
+      <h2>뽑기권 가진 시청자</h2>
       <table class="pz"><tbody id="tix"></tbody></table>
-      <details style="margin-top:10px">
-        <summary style="cursor:pointer;color:var(--sub)">직접 주기 · 시험해 보기</summary>
-        <div class="row" style="margin-top:10px">
-          <input id="tid" placeholder="아이디" style="width:130px">
-          <input id="tnick" placeholder="닉네임" style="width:130px">
+      <details>
+        <summary>직접 주기 · 시험해 보기</summary>
+        <div class="row">
+          <input id="tid" class="w130" placeholder="아이디">
+          <input id="tnick" class="w130" placeholder="닉네임">
           <button id="tgive">뽑기권 +1</button>
         </div>
-        <div class="row" style="margin-top:8px">
-          <input id="fcount" type="number" value="10" style="width:80px">
+        <div class="row">
+          <input id="fcount" class="num" type="number" value="10" aria-label="가짜 후원 개수">
           <button id="fball">가짜 별풍선 쏘기</button>
           <button id="fmis">가짜 도전미션 쏘기</button>
-          <input id="fmsg" value="!17" style="width:90px">
+        </div>
+        <div class="row">
+          <input id="fmsg" class="num" value="!17" aria-label="가짜 채팅 내용">
           <button id="fchat">가짜 채팅 치기</button>
         </div>
-        <div class="row" style="margin-top:8px">
-          <button id="demo1">🎆 1등 연출 보기</button>
-          <button id="demo2">✨ 2등 연출 보기</button>
+        <div class="row">
+          <button id="demo1">1등 연출 보기</button>
+          <button id="demo2">2등 연출 보기</button>
         </div>
-        <p class="hint">가짜 별풍선·도전미션·채팅은 위 아이디/닉네임으로 보냅니다. 방송 전에 연출을 확인할 때 쓰세요.<br>
-          1등·2등 연출 보기는 판을 뜯지 않고 연출만 보여 줍니다. 방송 화면에도 그대로 나오니 방송 전에 눌러 보세요.</p>
+        <p class="hint">가짜 별풍선·도전미션·채팅은 위 아이디와 닉네임으로 보냅니다.</p>
+        <p class="hint">1등·2등 연출 보기는 판을 뜯지 않고 연출만 보여 줍니다. 방송 화면에도 그대로 나오니 방송 전에 눌러 보세요.</p>
       </details>
     </section>
 
     <section>
       <h2>뽑기</h2>
       <div class="row">
-        <input id="who" placeholder="뽑는 사람 닉네임 (비워도 됨)" style="flex:1;min-width:200px">
+        <input id="who" class="grow" placeholder="뽑는 사람 닉네임 (비워도 됨)">
         <button class="main" id="rand">랜덤으로 뜯기</button>
       </div>
-      <div class="row" style="margin-top:10px">
+      <div class="row">
         <button id="close">결과 창 바로 닫기</button>
         <button id="undo">마지막 뽑기 되돌리기</button>
         <label class="chk"><input type="checkbox" id="peek"> 정답 미리 보기 (방송 화면엔 안 나옴)</label>
       </div>
-      <p class="hint">시청자가 번호를 말하면 아래 번호 칸을 누르세요. 번호를 안 정하면 '랜덤으로 뜯기'.</p>
+      <p class="hint">시청자가 번호를 말하면 아래 번호 칸을 누르세요. 번호를 안 정하면 '랜덤으로 뜯기'를 누르세요.</p>
       <div class="msg" id="msg"></div>
       <div class="mini" id="mini"></div>
     </section>
 
     <section>
-      <h2>경품 <span id="saved" style="font-size:15px;color:var(--ok)"></span></h2>
-      <p class="hint" style="margin:0">여기서 고치면 <b>방송 화면에 바로</b> 반영됩니다. 판은 70칸(10×7)입니다.<br>
-        개수를 바꾸거나 줄을 더하고 빼면 <b>아직 안 뜯은 칸만</b> 다시 섞입니다. 이미 뜯은 칸은 그대로입니다.</p>
-      <table class="pz" style="margin-top:12px">
-        <thead><tr style="color:var(--sub);font-size:15px"><td>등수</td><td>상품</td><td>개수</td><td>색</td><td></td></tr></thead>
+      <h2>경품 <span id="saved" class="ok"></span></h2>
+      <p class="hint">여기서 고치면 <b>방송 화면에 바로</b> 반영됩니다.</p>
+      <details class="help"><summary>자세히</summary><ul>
+        <li>판은 70칸(10×7)입니다.</li>
+        <li>개수를 바꾸거나 줄을 더하고 빼면 <b>아직 안 뜯은 칸만</b> 다시 섞입니다.</li>
+        <li>이미 뜯은 칸은 그대로입니다.</li>
+      </ul></details>
+      <table class="pz prizes">
+        <thead><tr><td>등수</td><td>상품</td><td>개수</td><td>색</td><td></td></tr></thead>
         <tbody id="pz"></tbody>
       </table>
-      <div class="row" style="margin-top:8px"><button id="addp">+ 상품 줄 추가</button></div>
+      <div class="row"><button id="addp">+ 상품 줄 추가</button></div>
       <div class="sum" id="sum"></div>
-      <div class="row" style="margin-top:12px">
+      <div class="row">
         <button class="danger" id="make">새 판으로 처음부터 (전부 다시 섞기)</button>
-        <span class="hint" style="margin:0">뜯은 칸이 모두 닫히고 뽑기 기록이 사라집니다.</span>
+        <span class="hint">뜯은 칸이 모두 닫히고 뽑기 기록이 사라집니다.</span>
       </div>
       <div class="msg" id="msg2"></div>
     </section>
   </div>
 
-  <div style="display:flex;flex-direction:column;gap:16px">
-    <section>
-      <h2>디자인 <span id="dsaved" style="font-size:15px;color:var(--ok)"></span></h2>
-      <div class="themes" id="themes"></div>
-      <fieldset class="dz" id="dz" style="border:0;padding:0;margin-top:12px">
-        <label>판 제목 <input id="dtitle" maxlength="12" placeholder="예: 행운의 뽑기판"></label>
-        <label>아래 글 <input id="dsub" maxlength="20" placeholder="예: 행운의 주인공은 누구?"></label>
-        <div class="row">
-          <span>캐릭터 사진</span>
-          <img class="charpv" id="charpv" alt="" hidden>
-          <button id="charup">사진 올리기</button>
-          <button id="charrm" hidden>사진 빼기</button>
-          <input type="file" id="charfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-        </div>
-      </fieldset>
-      <p class="hint" id="dhint"></p>
-      <div class="msg" id="msg4"></div>
-    </section>
+  <div class="col cs">
     <section>
       <h2>방송 화면 미리 보기</h2>
       <iframe id="pv" title="방송 화면 미리 보기"></iframe>
       <p class="hint">미리 보기는 소리가 꺼져 있습니다. 실제 소리는 프릭샷플러스 쪽 화면에서 납니다.</p>
+    </section>
+  </div>
+
+  <div class="col cc">
+    <section>
+      <h2>방송에 넣기</h2>
+      <div class="row"><code id="ourl"></code><button id="copy">복사</button></div>
+      <p class="hint">프릭샷플러스에 '웹 페이지' 소스를 만들고 이 주소를 넣으세요. 크기는 <b class="nb">가로 1087, 세로 1447</b>을 추천합니다.</p>
+    </section>
+    <section>
+      <h2>뽑기판 디자인 <span id="dsaved" class="ok"></span></h2>
+      <div class="themes" id="themes"></div>
+      <fieldset class="dz" id="dz">
+        <label class="fld"><span class="lab">판 제목</span><span class="ctl"><input id="dtitle" class="grow" maxlength="12" placeholder="예: 행운의 뽑기판"></span></label>
+        <label class="fld"><span class="lab">아래 글</span><span class="ctl"><input id="dsub" class="grow" maxlength="20" placeholder="예: 행운의 주인공은 누구?"></span></label>
+        <div class="fld"><span class="lab">캐릭터 사진</span><span class="ctl">
+          <img class="charpv" id="charpv" alt="" hidden>
+          <button id="charup">사진 올리기</button>
+          <button id="charrm" hidden>사진 빼기</button>
+          <input type="file" id="charfile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </span></div>
+      </fieldset>
+      <p class="hint" id="dhint"></p>
+      <div class="msg" id="msg4"></div>
     </section>
     <section>
       <h2>뽑기 기록</h2>
@@ -300,7 +227,7 @@ function renderMini(){
 
 function renderLog(){
   const ul = $('log'); ul.innerHTML = '';
-  if (!state.log.length){ ul.innerHTML = '<li style="color:var(--sub)">아직 뽑은 사람이 없습니다.</li>'; return; }
+  if (!state.log.length){ ul.innerHTML = '<li class="none">아직 뽑은 사람이 없습니다.</li>'; return; }
   for (const l of [...state.log].reverse()){
     const li = document.createElement('li');
     const d = new Date(l.t);
@@ -338,7 +265,7 @@ function updateSum(){
   const win = f.prizes.reduce((s, p) => s + p.count, 0);
   const lose = total - win;
   $('sum').innerHTML = lose < 0
-    ? `<b style="color:var(--red)">경품이 ${win}개인데 칸은 ${total}칸뿐입니다.</b>`
+    ? `<b style="color:var(--bad)">경품이 ${win}개인데 칸은 ${total}칸뿐입니다.</b>`
     : `전체 <b>${total}</b>칸 = 당첨 <b>${win}</b>장 + 꽝 <b>${lose}</b>장 (당첨 확률 ${total ? Math.round(win / total * 1000) / 10 : 0}%)`;
 }
 function fillForm(){
@@ -371,10 +298,10 @@ function renderLink(l){ if (!l) return; $('ldot').classList.toggle('on', !!l.ok)
 function renderTickets(){
   const tb = $('tix'); tb.innerHTML = '';
   const list = Object.entries(state.tickets || {}).sort((a, b) => b[1].t - a[1].t);
-  if (!list.length){ tb.innerHTML = '<tr><td style="color:var(--sub)">아직 없습니다.</td></tr>'; return; }
+  if (!list.length){ tb.innerHTML = '<tr><td class="none">아직 없습니다.</td></tr>'; return; }
   for (const [id, u] of list){
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td class="who"></td><td style="width:150px"></td><td style="width:110px;text-align:right"><button>−</button> <button>+</button></td>';
+    tr.innerHTML = '<td class="who"></td><td></td><td><button aria-label="뽑기권 1장 빼기">−</button> <button aria-label="뽑기권 1장 주기">+</button></td>';
     tr.querySelector('.who').textContent = `${u.nick} (${id})`;
     tr.children[1].textContent = `뽑기권 ${u.t}장`;
     const [minus, plus] = tr.querySelectorAll('button');
@@ -386,10 +313,10 @@ function renderTickets(){
 function renderFeed(){
   const ul = $('feed'); ul.innerHTML = '';
   const f = state.feed || [];
-  if (!f.length){ ul.innerHTML = '<li style="color:var(--sub)">아직 없습니다.</li>'; return; }
+  if (!f.length){ ul.innerHTML = '<li class="none">아직 없습니다.</li>'; return; }
   for (const x of [...f].reverse()){
     const li = document.createElement('li');
-    li.innerHTML = '<span class="t"></span><span></span>';
+    li.innerHTML = '<span class="t"></span><span class="tx"></span>';
     li.children[0].textContent = new Date(x.t).toTimeString().slice(0, 5);
     li.children[1].textContent = x.text;
     ul.appendChild(li);
@@ -437,6 +364,34 @@ const THEMES = [
     $('themes').appendChild(b);
   }
 })();
+// ---- 화면 디자인 (이 관리 화면의 모양. 모양은 admin.css 에 있음) ----
+const PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+const GOOGLE = 'https://fonts.googleapis.com/css2?display=swap&family=';
+const SKINS = [   // c = 고르는 창의 작은 그림 색 (바탕, 메뉴, 칸, 버튼)
+  {id: 'studio', name: '방송실', about: '어두운 화면이라 눈이 편합니다.', look: 'side', c: ['#15181d', '#0b0d10', '#2a3038', '#ffb52e'], fonts: [PRETENDARD]},
+  {id: 'peach', name: '복숭아', about: '분홍과 초록. 부드럽고 귀엽습니다.', look: 'top', c: ['#ffe1e3', '#fff', '#fff', '#c93a56'], fonts: ['https://cdn.jsdelivr.net/gh/sun-typeface/SUITE@2/fonts/variable/woff2/SUITE-Variable.css']},
+  {id: 'plain', name: '담백', about: '흰 바탕. 글자가 가장 잘 읽힙니다.', look: 'top', c: ['#e3e8ef', '#fff', '#fff', '#1c64f2'], fonts: [PRETENDARD]},
+  {id: 'sticker', name: '스티커', about: '굵은 선과 또렷한 색으로 튑니다.', look: 'top', c: ['#bfe6da', '#ffe14a', '#fff', '#3346e0'], fonts: [PRETENDARD, GOOGLE + 'Do+Hyeon']},
+  {id: 'desk', name: '작업대', about: '방송 화면이 왼쪽에 늘 보입니다.', look: 'big', c: ['#eef1ee', '#13271d', '#fff', '#0c6b49'], fonts: [GOOGLE + 'IBM+Plex+Sans+KR:wght@400;500;600;700']},
+];
+function wear(id){
+  const s = SKINS.find(x => x.id === id) || SKINS[0];
+  document.documentElement.dataset.skin = s.id;
+  for (const href of s.fonts) if (!document.querySelector(`link[href="${href}"]`)) document.head.append(Object.assign(document.createElement('link'), {rel: 'stylesheet', href}));   // 인터넷이 안 되면 맑은 고딕으로 나옴
+  for (const b of $('skins').children) b.setAttribute('aria-pressed', b.dataset.id === s.id);
+}
+for (const s of SKINS){
+  const b = document.createElement('button'); b.dataset.id = s.id;
+  b.innerHTML = `<span class="sk ${s.look}" style="--a:${s.c[0]};--b:${s.c[1]};--c:${s.c[2]};--d:${s.c[3]}"><i></i><i></i><i></i></span><b>${s.name}</b><span>${s.about}</span>`;
+  b.onclick = async () => {
+    say('msgskin'); wear(s.id);
+    try { await api('/api/skin', {skin: s.id}); } catch (e) { renderSkin(); say('msgskin', '디자인을 저장하지 못했어요. ' + e.message); }
+  };
+  $('skins').appendChild(b);
+}
+wear(document.documentElement.dataset.skin);
+function renderSkin(){ if (state.skin !== document.documentElement.dataset.skin) wear(state.skin); }
+
 async function setDesign(part){
   say('msg4'); $('dsaved').textContent = '';
   try { await api('/api/design', part); $('dsaved').textContent = '✓ 방송에 반영됨'; }
@@ -554,7 +509,7 @@ function connect(){
     if (m.type === 'catch') window.renderCatch && renderCatch(m.catch);
     if (m.state){
       const first = !state || state.id !== m.state.id;
-      state = m.state; renderMini(); renderLog(); renderTickets(); renderFeed(); renderDesign();
+      state = m.state; renderSkin(); renderMini(); renderLog(); renderTickets(); renderFeed(); renderDesign();
       if (first && formBoard !== state.id){ formBoard = state.id; fillForm(); }
       else if (!liveTimer && !$('pz').contains(document.activeElement)){
         // 다른 관리 창에서 고친 경품도 여기 칸에 맞춰 줌 (입력 중일 때는 건드리지 않음)

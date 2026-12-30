@@ -2,15 +2,15 @@
 (() => {
 const URL_ = location.origin + '/catch';
 $('catchMain').innerHTML = `
-  <div class="col">
+  <div class="col ca">
     <section>
       <h2>캐치캐치 <span id="cstate" class="cst"></span></h2>
       <div class="wset">
-        <label>모을 채팅 <input id="cword" maxlength="20" placeholder="예: !참여" style="flex:1"></label>
+        <label class="fld"><span class="lab">모을 채팅</span><span class="ctl"><input id="cword" class="grow" maxlength="20" placeholder="예: !참여"></span></label>
         <label class="chk"><input type="checkbox" id="ccontains"> 이 글자가 들어 있기만 해도 모으기</label>
-        <label><span>최대 <input id="cmax" type="number" min="1" max="10000" placeholder="제한 없음" style="width:130px"> 명 (다 차면 저절로 마감)</span></label>
+        <label class="fld"><span class="lab">최대 인원</span><span class="ctl"><input id="cmax" class="w130" type="number" min="1" max="10000" placeholder="제한 없음"> 명 <small>다 차면 저절로 마감</small></span></label>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row">
         <button class="main" id="cgo">모으기 시작</button>
         <button id="cshow">방송에서 숨기기</button>
       </div>
@@ -21,11 +21,11 @@ $('catchMain').innerHTML = `
     <section>
       <h2>추첨</h2>
       <div class="row">
-        <label><input id="cn" type="number" min="1" max="50" value="1" style="width:80px"> 명 뽑기</label>
+        <label class="chk"><input id="cn" class="num" type="number" min="1" max="50" value="1"> 명 뽑기</label>
         <button class="main" id="cdraw">추첨하기</button>
-        <span class="hint" id="cleft" style="margin:0"></span>
+        <span class="hint" id="cleft"></span>
       </div>
-      <label class="chk" style="margin-top:10px"><input type="checkbox" id="cagain"> 당첨자도 다시 넣기</label>
+      <label class="chk gap"><input type="checkbox" id="cagain"> 당첨자도 다시 넣기</label>
       <p class="hint">누르면 모으기가 마감되고 방송 화면에서 추첨합니다. 모두 같은 확률로 뽑힙니다.</p>
       <div class="msg" id="cmsg2" role="status"></div>
       <div class="row chead"><b id="cwt">당첨자</b><button id="cwcopy">당첨자 복사</button></div>
@@ -34,15 +34,17 @@ $('catchMain').innerHTML = `
     </section>
     <section>
       <h2>방송에 넣기</h2>
-      <div class="row"><code id="curl" style="font-size:17px"></code><button id="ccopy">복사</button></div>
-      <p class="hint">프릭샷플러스에 '웹 페이지' 소스를 하나 더 만들고 이 주소를 넣으세요. 크기는 <b>가로 900, 세로 900</b>을 추천합니다. 배경은 투명합니다.</p>
+      <div class="row"><code id="curl"></code><button id="ccopy">복사</button></div>
+      <p class="hint">프릭샷플러스에 '웹 페이지' 소스를 하나 더 만들고 이 주소를 넣으세요. 크기는 <b class="nb">가로 900, 세로 900</b>을 추천합니다. 배경은 투명합니다.</p>
     </section>
   </div>
-  <div class="col">
+  <div class="col cs">
     <section>
       <h2>방송 화면 미리 보기</h2>
       <iframe id="cpv" title="캐치캐치 미리 보기"></iframe>
     </section>
+  </div>
+  <div class="col cc">
     <section>
       <h2>모인 사람 <span id="ctotal" class="cst"></span></h2>
       <div class="row">
@@ -50,7 +52,7 @@ $('catchMain').innerHTML = `
         <button class="danger" id="cclear">모두 비우기</button>
       </div>
       <div class="msg" id="cmsg3" role="status"></div>
-      <ul class="log" id="cpeople" style="max-height:340px"></ul>
+      <ul class="log" id="cpeople"></ul>
     </section>
     <section>
       <h2>시험해 보기</h2>
@@ -97,7 +99,7 @@ $('cfake').onclick = async () => {
 
 const row = (left, mid, btn, fn, dis) => {
   const li = document.createElement('li');
-  li.innerHTML = '<span class="t"></span><span style="flex:1;min-width:0;overflow-wrap:anywhere"></span><button style="padding:2px 9px;font-size:15px"></button>';
+  li.innerHTML = '<span class="t"></span><span class="tx"></span><button></button>';
   li.children[0].textContent = left; li.children[1].textContent = mid;
   li.children[2].textContent = btn; li.children[2].onclick = fn; li.children[2].disabled = dis;
   return li;
@@ -122,11 +124,11 @@ function render(){
   const s = JSON.stringify([c.people, c.wins, busy]);
   if (s === sig) return; sig = s;
   const wl = $('cwins'); wl.textContent = '';
-  if (!c.wins.length) wl.innerHTML = '<li style="color:var(--sub)">아직 당첨자가 없습니다.</li>';
+  if (!c.wins.length) wl.innerHTML = '<li class="none">아직 당첨자가 없습니다.</li>';
   for (const w of [...c.wins].reverse()) wl.appendChild(row(new Date(w.t).toTimeString().slice(0, 5), w.nick, '다시 뽑기',
     () => { if (confirm(`${w.nick}님의 당첨을 취소하고 다른 사람을 뽑을까요?`)) call('redraw', {no: w.no}, 'cmsg2'); }, busy));
   const pl = $('cpeople'), top = pl.scrollTop, won = new Set(c.wins.map(w => w.id)), all = [...c.people].reverse(); pl.textContent = '';
-  if (!all.length) pl.innerHTML = '<li style="color:var(--sub)">아직 모인 사람이 없습니다.</li>';
+  if (!all.length) pl.innerHTML = '<li class="none">아직 모인 사람이 없습니다.</li>';
   for (const p of all.slice(0, 500)){   // 목록이 길어도 화면이 느려지지 않게 최근 500명만
     const li = row(won.has(p.id) ? '당첨' : '', p.nick + (p.out ? ' (뺀 사람)' : ''), p.out ? '다시 넣기' : '빼기', () => call('out', {id: p.id, out: !p.out}, 'cmsg3'), busy);
     if (p.out) li.style.color = 'var(--sub)';
@@ -138,6 +140,6 @@ function render(){
 window.renderCatch = x => { c = x; render(); };
 window.renderCatchLink = l => {
   $('clink').textContent = l.ok ? '채팅 연결: ' + l.status : `채팅 연결: ${l.status} — '뽑기판' 화면에서 방송국 아이디를 넣고 연결해야 진짜 채팅을 모을 수 있어요.`;
-  $('clink').style.color = l.ok ? 'var(--ok)' : 'var(--red)';
+  $('clink').style.color = l.ok ? 'var(--ok)' : 'var(--bad)';
 };
 })();

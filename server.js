@@ -106,6 +106,9 @@ function cleanDesign(d) {
     v: ch ? (Number(d.v) || Date.now()) : 0,
   };
 }
+// 관리 화면의 모양 ('화면 디자인' 버튼). 모양은 admin.css 에 있고, 여기서는 고른 것만 기억함
+const SKINS = ['studio', 'peach', 'plain', 'sticker', 'desk'];
+const cleanSkin = (s) => SKINS.includes(s) ? s : SKINS[0];
 function imageKind(buf) {   // 파일 앞부분으로 진짜 그림인지 확인
   if (buf.length > 8 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return 'png';
   if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
@@ -126,7 +129,7 @@ try {
   state.prizes = cleanPrizes(state.prizes || []);
 } catch {
   // 판 정보가 없거나 망가져도 SOOP 연결 설정·뽑기권·알림 기록은 살림
-  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed, design: saved.design } : {};
+  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed, design: saved.design, skin: saved.skin } : {};
   state = { ...newBoard(defaultConfig()), ...keep };
 }
 // 판을 새로 만들어도 남는 것: SOOP 연결 설정, 시청자 뽑기권, 알림 기록
@@ -134,6 +137,7 @@ state.soop = { bjid: '', per: 10, mper: 0, on: false, ...(state.soop || {}) };
 state.tickets = state.tickets || {};
 state.feed = state.feed || [];
 state.design = cleanDesign(state.design);
+state.skin = cleanSkin(state.skin);
 
 let stopped = false;   // 업데이트로 새 서버에 넘긴 뒤에는 기록을 더 쓰지 않음
 function save() {   // 다 쓴 뒤 바꿔 끼워서, 쓰는 도중 꺼져도 기록이 깨지지 않게
@@ -418,11 +422,11 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function sendFile(res, file, type) {
+function sendFile(res, file, type, change) {
   fs.readFile(path.join(DIR, file), (err, buf) => {
     if (err) { res.writeHead(404); return res.end('없음'); }
     res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(buf);
+    res.end(change ? change(buf.toString('utf8')) : buf);
   });
 }
 
@@ -432,7 +436,9 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (req.method === 'GET' && (p === '/' || p === '/control')) return sendFile(res, 'control.html', 'text/html');
+  if (req.method === 'GET' && (p === '/' || p === '/control'))   // 고른 화면 디자인을 처음부터 입혀서 보냄 (열 때 번쩍이지 않게)
+    return sendFile(res, 'control.html', 'text/html', (s) => s.replace(/data-skin="\w+"/, `data-skin="${state.skin}"`));
+  if (req.method === 'GET' && p === '/admin.css') return sendFile(res, 'admin.css', 'text/css');
   if (req.method === 'GET' && p === '/overlay') return sendFile(res, 'overlay.html', 'text/html');
   if (req.method === 'GET' && p === '/wall') return sendFile(res, 'wall.html', 'text/html');
   if (req.method === 'GET' && p === '/wall-admin.js') return sendFile(res, 'wall-admin.js', 'text/javascript');
@@ -503,6 +509,13 @@ async function handle(req, res) {
     return send(res, 200, { ok: true, design: state.design });
   }
 
+  if (p === '/api/skin') {   // 관리 화면 모양 바꾸기 (방송 화면은 그대로)
+    if (!SKINS.includes(body.skin)) return send(res, 400, { error: '그 디자인이 없어요.' });
+    state.skin = body.skin;
+    changed();
+    return send(res, 200, { ok: true, skin: state.skin });
+  }
+
   if (p === '/api/pick') {
     const r = doPick(body.n != null ? body.n : null, body.name);
     if (r.error) return send(res, 400, { error: r.error });
@@ -533,7 +546,7 @@ async function handle(req, res) {
   if (p === '/api/new') {
     let board;
     try { board = newBoard(body.config); } catch (e) { return send(res, 400, { error: e.message }); }
-    state = { ...board, soop: state.soop, tickets: state.tickets, feed: state.feed, design: state.design };
+    state = { ...board, soop: state.soop, tickets: state.tickets, feed: state.feed, design: state.design, skin: state.skin };
     changed();
     return send(res, 200, { ok: true });
   }

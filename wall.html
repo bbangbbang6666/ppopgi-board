@@ -33,11 +33,24 @@
   .edit .st:hover .in,.edit .st.held .in{outline:2px dashed #d62828;outline-offset:2px}
   .edit #stage.off{opacity:.35}
   .bar{position:absolute;left:0;bottom:100%;display:none;gap:4px;padding-bottom:4px;z-index:60}
-  .bar.under{bottom:auto;top:0;padding:3px}
+  .bar.under{bottom:auto;top:0;padding:3px;flex-direction:column;align-items:flex-start}   /* 카드 안에 뜰 때는 옆 카드를 덜 가리게 */
+  .bar.under button{font-size:12px;padding:3px 7px}
+  .bar.under.right{align-items:flex-end}
   .bar.right{left:auto;right:0}
   .edit .st:hover .bar{display:flex}
+  .edit .st:hover:not(.held){z-index:30!important}   /* 옆 카드가 단추를 덮지 않게 */
   .edit .st.held .bar{display:none}
   .bar button{font:14px 'Jua','Malgun Gothic',sans-serif;border:0;border-radius:7px;padding:5px 9px;background:#5a3b23;color:#fff;cursor:pointer;white-space:nowrap}
+  /* 묶은 그룹: 테두리와 손잡이 (관리 화면에서만 보임) */
+  .gr{position:absolute;left:0;top:0;box-sizing:border-box;border:2px solid #3b6cf0;border-radius:10px;z-index:21;pointer-events:none;transition:transform .45s cubic-bezier(.3,1.2,.5,1),width .3s,height .3s}
+  .gr.held{transition:none;z-index:51}
+  .gh{position:absolute;left:-2px;bottom:100%;display:flex;align-items:center;gap:6px;margin-bottom:-2px;padding:3px 4px 3px 9px;border-radius:8px 8px 8px 0;background:#3b6cf0;color:#fff;font-size:14px;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;pointer-events:auto}
+  .gr.held .gh{cursor:grabbing}
+  .gr.under .gh{bottom:auto;top:-2px;margin:0;border-radius:8px 0 8px 0}
+  .gr.right .gh{left:auto;right:-2px}
+  .gh button{font:13px 'Jua','Malgun Gothic',sans-serif;border:0;border-radius:6px;padding:3px 8px;background:#fff;color:#274fc0;cursor:pointer}
+  .edit .st.near .in{outline:3px solid #3b6cf0;outline-offset:2px}
+  #tip{position:absolute;left:0;top:0;z-index:70;padding:5px 11px;border-radius:99px;background:#3b6cf0;color:#fff;font-size:14px;white-space:nowrap;pointer-events:none}
   #none{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:#6f5a44;font-size:17px;line-height:1.5}
   .edit.empty #none{display:flex}
 </style>
@@ -90,7 +103,8 @@ function stacks(){
     if (!s) m.set(c.key, s = {key: c.key, cards: [], count: c.count});
     s.cards.push(c); s.src = c.src;
   }
-  return [...m.values()];
+  const by = {up: (a, b) => a.count - b.count, down: (a, b) => b.count - a.count}[wall.cfg.sort];
+  return by ? [...m.values()].sort((a, b) => by(a, b) || a.cards[0].id - b.cards[0].id) : [...m.values()];
 }
 function measure(list, unit, limit){
   for (const s of list){
@@ -113,23 +127,62 @@ function pack(list, W, H){   // 구석부터 한 줄씩. 들어갈 자리가 있
   for (const c of cols){ c.x = x; x += c.w; }
   return ok && x <= maxW + 1;
 }
+// 왼쪽에서 오른쪽, 위에서 아래로 순서대로 놓음. 한 줄 안에서는 그림 아래쪽과 이름표 위쪽을 나란히 맞춤
+function rows(list, maxW, gap, per = Infinity){
+  let x = 0, y = 0, w = 0, row = [];
+  const next = () => {
+    const up = Math.max(...row.map(s => s.ih));
+    for (const s of row) s.ry = y + up - s.ih;
+    y += up + Math.max(...row.map(s => s.h - s.ih)) + gap; w = Math.max(w, x - gap); x = 0; row = [];
+  };
+  for (const s of list){
+    if (row.length && (x + s.w > maxW + 1 || row.length >= per)) next();
+    s.rx = x; x += s.w + gap; row.push(s);
+  }
+  if (row.length) next();
+  return {w, h: Math.max(0, y - gap)};
+}
+let groups = [];   // 화면에 놓인 그룹 {id, list, x, y, w, h}
 function layout(){
   const W = innerWidth, H = innerHeight, list = stacks(), pins = wall.pins || {};
-  const auto = list.filter(s => !pins[s.key]);
+  groups = (wall.groups || []).map(g => ({...g, pin: g.x !== undefined, list: list.filter(s => g.keys.includes(s.key))})).filter(g => g.list.length);
+  for (const g of groups) for (const s of g.list) s.group = g;
+  const auto = list.filter(s => !pins[s.key] && !s.group), flow = groups.filter(g => !g.pin);
+  const sorted = wall.cfg.sort !== 'time', maxH = H * wall.cfg.maxH / 100, maxW = W * wall.cfg.maxW / 100;
+  let blocks = [];   // 정렬할 때: 그룹 묶음이 위, 나머지가 아래
   let unit = Math.max(W, H) / 1920 * wall.cfg.size / 100, limit = wall.cfg.rows;
   // 정해 둔 넓이에 안 들어가면: 긴 더미부터 묶고 → 그래도 안 되면 조금씩 작게
   for (;;){
     measure(list, unit, limit);
-    if (pack(auto, W, H)) break;
+    const gap = 5 * unit; let ok = true;
+    for (const g of groups){
+      Object.assign(g, rows(g.list, g.pin ? W : maxW, gap, Math.max(4, Math.ceil(Math.sqrt(g.list.length * 1.6)))));
+      g.ih = g.h; if (g.w > W + 1 || g.h > H + 1) ok = false;
+    }
+    if (sorted){
+      blocks = [flow, auto].filter(l => l.length).map(l => ({list: l, ...rows(l, maxW, gap * (l === flow ? 3 : 1))}));
+      blocks.w = Math.max(0, ...blocks.map(b => b.w)); blocks.gap = gap * 3;
+      blocks.h = blocks.reduce((h, b) => h + b.h, 0) + Math.max(0, blocks.length - 1) * blocks.gap;
+      if (blocks.w > maxW + 1 || blocks.h > maxH + 1) ok = false;
+    } else if (!pack([...flow, ...auto], W, H)) ok = false;
+    if (ok) break;
     if (limit > 1){ limit--; continue; }
     if (unit < Math.max(W, H) / 1920 * .3) break;
     unit *= .94;
   }
   const right = wall.cfg.corner[0] === 'r', top = wall.cfg.corner[1] === 't';
-  for (const s of list){
-    const p = pins[s.key];
+  if (sorted){
+    let y = top ? 0 : H - blocks.h;
+    for (const b of blocks){
+      for (const s of b.list){ s.x = (right ? W - b.w : 0) + s.rx; s.y = y + s.ry; }
+      y += b.h + blocks.gap;
+    }
+  }
+  for (const s of [...groups, ...list]){   // 그룹 자리를 먼저 정하고, 그 안의 카드를 놓음
+    const g = s.group, p = s.list ? s.pin && s : pins[s.key];
+    if (g){ s.x = g.x + s.rx; s.y = g.y + s.ry; s.pinned = true; continue; }
     if (p){ s.x = p.x * W; s.y = p.y * H - s.h; }
-    else {
+    else if (!sorted){
       s.x = right ? W - s.col.x - s.w : s.col.x;
       s.y = top ? s.up : H - s.up - s.h;
     }
@@ -177,11 +230,12 @@ function render(){
     const fresh = e.last && last > e.last && !first;
     e.root.style.width = px(s.w);
     e.root.style.zIndex = s.pinned ? 20 : 1;
-    if (!(held && held.key === s.key)) e.root.style.transform = `translate(${px(s.x)},${px(s.y)})`;
+    if (!(held && (held.key === s.key || s.group && held.gid === s.group.id))) e.root.style.transform = `translate(${px(s.x)},${px(s.y)})`;
     if (e.bar){
-      e.bar.classList.toggle('under', s.y < 36);
+      e.bar.classList.toggle('under', !!s.group || s.y < 36);   // 그룹 손잡이를 가리지 않게
       e.bar.classList.toggle('right', s.x + 190 > innerWidth);
       e.bar.lastChild.hidden = !s.pinned;
+      e.bar.lastChild.textContent = s.group ? '그룹에서 빼기' : '제자리로';
     }
     // 그림
     const i = info(s.src);
@@ -201,6 +255,7 @@ function render(){
     for (const d of e.lbs.children){ d.style.height = px(s.lh); d.firstChild.style.fontSize = px(17.5 * s.k * fit(d.firstChild.textContent)); d.lastChild.style.fontSize = px(17 * s.k); }
     e.last = Math.max(e.last, last);
   }
+  if (EDIT) drawGroups();
   first = false;
 }
 
@@ -209,18 +264,77 @@ async function api(name, body){
   const r = await fetch('/api/wall/' + name, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   if (!r.ok) console.warn((await r.json().catch(() => ({}))).error);
 }
+const frames = new Map();   // 그룹 번호 → 테두리
+function drawGroups(){
+  for (const [id, f] of frames) if (!groups.some(g => g.id === id)){ f.remove(); frames.delete(id); if (held && held.gid === id) held = null; }
+  for (const g of groups){
+    let f = frames.get(g.id);
+    if (!f){
+      f = document.createElement('div'); f.className = 'gr';
+      f.innerHTML = '<div class="gh" title="끌면 그룹이 한꺼번에 움직여요"><span></span><button>그룹 풀기</button></div>';
+      f.querySelector('button').onclick = () => api('ungroup', {id: g.id});
+      f.querySelector('button').onpointerdown = e => e.stopPropagation();
+      dragGroup(f, g.id); stage.appendChild(f); frames.set(g.id, f);
+    }
+    f.querySelector('span').textContent = `⠿ 그룹 ${g.list.length}더미`;
+    f.classList.toggle('under', g.y < 36); f.classList.toggle('right', g.x + 170 > innerWidth);
+    f.style.width = px(g.w + 10); f.style.height = px(g.h + 10);
+    if (!(held && held.gid === g.id)) f.style.transform = `translate(${px(g.x - 5)},${px(g.y - 5)})`;
+  }
+}
+function dragGroup(f, id){
+  const h = f.firstChild, now = () => groups.find(g => g.id === id);
+  h.addEventListener('pointerdown', e => {
+    if (e.button || !now()) return;
+    held = {gid: id, sx: e.clientX, sy: e.clientY, dx: 0, dy: 0}; h.setPointerCapture(e.pointerId);
+  });
+  h.addEventListener('pointermove', e => {
+    const g = now(); if (!held || held.gid !== id || !g) return;
+    held.dx = Math.max(-g.x, Math.min(innerWidth - g.w - g.x, e.clientX - held.sx)); held.dy = Math.max(-g.y, Math.min(innerHeight - g.h - g.y, e.clientY - held.sy));
+    f.classList.add('held'); f.style.transform = `translate(${px(g.x - 5 + held.dx)},${px(g.y - 5 + held.dy)})`;
+    for (const s of g.list){ const r = els.get(s.key).root; r.classList.add('held'); r.style.transform = `translate(${px(s.x + held.dx)},${px(s.y + held.dy)})`; }
+  });
+  const end = save => async () => {
+    if (!held || held.gid !== id) return;
+    const g = now(), was = held;
+    f.classList.remove('held'); if (g) for (const s of g.list) els.get(s.key).root.classList.remove('held');
+    if (save && g && Math.hypot(was.dx, was.dy) >= 4) await api('movegroup', {id, x: (g.x + was.dx) / innerWidth, y: (g.y + was.dy + g.h) / innerHeight});
+    if (held === was) held = null;
+    render();
+  };
+  h.addEventListener('pointerup', end(true)); h.addEventListener('pointercancel', end(false));
+}
+// 끌고 있는 카드가 다른 카드 옆에 왔는지: 가장 가까운 카드를 돌려줌
+function nearest(key, x, y, s){
+  const reach = Math.max(12, innerWidth * .014); let best = null;
+  for (const [k, {s: o}] of els){
+    if (k === key) continue;
+    const d = Math.hypot(Math.max(o.x - x - s.w, x - o.x - o.w, 0), Math.max(o.y - y - s.h, y - o.y - o.h, 0));
+    if (d > reach) continue;
+    const c = Math.hypot(o.x + o.w / 2 - x - s.w / 2, o.y + o.h / 2 - y - s.h / 2);
+    if (!best || c < best.c) best = {s: o, c};
+  }
+  return best && best.s;
+}
+const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+function showNear(o, mine){
+  for (const [k, e] of els) e.root.classList.toggle('near', !!o && !mine && (k === o.key || !!o.group && o.group === e.s.group));
+  tip.hidden = !o; if (!o) return;
+  tip.textContent = mine ? '놓으면 그룹에 그대로 있어요' : o.group ? '놓으면 이 그룹에 들어가요' : '놓으면 한 그룹이 돼요';
+  const w = tip.offsetWidth; tip.style.transform = `translate(${px(Math.max(0, Math.min(innerWidth - w, held.x)))},${px(held.y > 34 ? held.y - 32 : held.y + 4)})`;
+}
 function makeEditable(root, key){
   const bar = document.createElement('div'); bar.className = 'bar';
-  const del = document.createElement('button'); del.textContent = '이 더미 떼기'; del.onclick = () => api('offstack', {key});
-  const auto = document.createElement('button'); auto.textContent = '자동 자리로'; auto.onclick = () => api('unpin', {key});
+  const del = document.createElement('button'); del.textContent = '이 더미 떼기'; del.act = () => api('offstack', {key});
+  const auto = document.createElement('button'); auto.textContent = '제자리로'; auto.act = () => api('unpin', {key});
   bar.append(del, auto); root.appendChild(bar);
-  bar.addEventListener('pointerdown', e => e.stopPropagation());
   setTimeout(() => { const e = els.get(key); if (e){ e.bar = bar; render(); } });
   root.addEventListener('dragstart', e => e.preventDefault());
   root.addEventListener('pointerdown', e => {
     if (e.button) return;
     const s = els.get(key).s;
-    held = {key, dx: e.clientX - s.x, dy: e.clientY - s.y, x: s.x, y: s.y, moved: false, sx: e.clientX, sy: e.clientY};
+    held = {key, dx: e.clientX - s.x, dy: e.clientY - s.y, x: s.x, y: s.y, moved: false, sx: e.clientX, sy: e.clientY,
+      btn: e.target.closest('.bar button')};   // 단추가 작은 카드를 가려도 끌 수 있게: 안 움직이고 뗐을 때만 단추로 봄
     root.setPointerCapture(e.pointerId);
   });
   root.addEventListener('pointermove', e => {
@@ -230,17 +344,24 @@ function makeEditable(root, key){
     const s = els.get(key).s;
     held.x = Math.max(0, Math.min(innerWidth - s.w, e.clientX - held.dx)); held.y = Math.max(0, Math.min(innerHeight - s.h, e.clientY - held.dy));
     root.style.transform = `translate(${px(held.x)},${px(held.y)})`;
+    // 조금만 움직였을 때는 원래 옆에 있던 카드와 묶지 않음. Shift를 누르고 있으면 안 묶음
+    const far = Math.hypot(held.x - s.x, held.y - s.y) > Math.min(s.w, s.h) * .4;
+    held.to = e.shiftKey || !(far || s.group) ? null : nearest(key, held.x, held.y, s);
+    showNear(held.to, !!held.to && !!s.group && held.to.group === s.group);
   });
   const drop = async () => {
     if (!held || held.key !== key) return;
     const h = held, s = els.get(key) && els.get(key).s;
-    root.classList.remove('held');
-    if (h.moved && s) await api('pin', {key, x: h.x / innerWidth, y: (h.y + s.h) / innerHeight});
+    root.classList.remove('held'); showNear(null);
+    const o = h.to && els.has(h.to.key) ? els.get(h.to.key).s : null;
+    if (!h.moved && h.btn) await h.btn.act();
+    else if (h.moved && s && o){ if (!s.group || o.group !== s.group) await api('join', {key, to: o.key}); }
+    else if (h.moved && s) await api('pin', {key, x: h.x / innerWidth, y: (h.y + s.h) / innerHeight});
     if (held === h) held = null;
     render();
   };
   root.addEventListener('pointerup', drop);
-  root.addEventListener('pointercancel', () => { root.classList.remove('held'); held = null; render(); });
+  root.addEventListener('pointercancel', () => { root.classList.remove('held'); showNear(null); held = null; render(); });
 }
 
 // ---- 서버와 연결 ----

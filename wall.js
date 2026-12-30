@@ -14,8 +14,9 @@ const SOOP_STEP = 'https://res.sooplive.com/new_player/items/ba_step';
 const SOOP_LIST = 'https://live.sooplive.com/api/get_balloon_storytelling_info.php?szBjId=';   // 방송인의 풍선 목록 (SOOP 방송 화면이 쓰는 것)
 const FILE_NAME = /^[\w-][\w.-]{0,99}$/, VERSION = /^[\w.-]{1,40}$/;
 
-const CFG = { show: true, corner: 'lb', maxH: 60, maxW: 45, size: 100, rows: 8, min: 1 };
+const CFG = { show: true, sort: 'time', corner: 'lb', maxH: 60, maxW: 45, size: 100, rows: 8, min: 1 };
 const CORNERS = ['lb', 'rb', 'lt', 'rt'];
+const SORTS = ['time', 'up', 'down'];         // 들어온 순, 개수 적은 순, 개수 많은 순
 
 // 그림을 하나도 못 구했을 때 쓰는 기본 그림 (직접 그린 복숭아 풍선)
 const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 293 200"><path d="M146 168q-9 13 2 26" fill="none" stroke="#a5653f" stroke-width="5" stroke-linecap="round"/><path d="M146 166c-52 0-82-34-82-76 0-38 28-62 54-62 14 0 23 5 28 11 5-6 14-11 28-11 26 0 54 24 54 62 0 42-30 76-82 76z" fill="#ffb3b0" stroke="#5a2229" stroke-width="6"/><path d="M146 39c-10 16-13 34-9 52" fill="none" stroke="#e98585" stroke-width="5" stroke-linecap="round"/><path d="M148 34c4-18 22-27 42-24-4 19-21 29-42 24z" fill="#9fd37f" stroke="#5a2229" stroke-width="5" stroke-linejoin="round"/><circle cx="115" cy="98" r="7" fill="#5a2229"/><circle cx="177" cy="98" r="7" fill="#5a2229"/><path d="M134 108q12 13 24 0" fill="none" stroke="#5a2229" stroke-width="5" stroke-linecap="round"/><ellipse cx="98" cy="115" rx="12" ry="7" fill="#ff8a8a"/><ellipse cx="194" cy="115" rx="12" ry="7" fill="#ff8a8a"/></svg>`;
@@ -35,6 +36,7 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     seq: Number(w.seq) || 0,
     cards: Array.isArray(w.cards) ? w.cards.filter((c) => c && c.id && c.uid && c.count > 0) : [],
     pins: w.pins && typeof w.pins === 'object' ? w.pins : {},      // 손으로 옮긴 더미 { 더미이름: { x, y } } (화면 비율)
+    groups: cleanGroups(w.groups),                                 // 묶은 더미들 { id, keys: [더미이름], x, y } (x·y가 없으면 저절로 놓임)
     rules: (Array.isArray(w.rules) ? w.rules : []).filter((r) => r && /^[0-9a-f]{12}\.(png|jpg|webp|gif)$/.test(r.file) && fs.existsSync(path.join(IMG, r.file))),
     cfg: cleanCfg(w.cfg),
     soop: w.soop && w.soop.id && Array.isArray(w.soop.sig) && Array.isArray(w.soop.groups) ? w.soop : null,   // 방송인의 SOOP 풍선 목록
@@ -46,11 +48,20 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     c = c && typeof c === 'object' ? c : {};
     return {
       show: c.show === undefined ? base.show : !!c.show,
+      sort: SORTS.includes(c.sort) ? c.sort : base.sort,
       corner: CORNERS.includes(c.corner) ? c.corner : base.corner,
       maxH: int(c.maxH, 20, 100, base.maxH), maxW: int(c.maxW, 10, 100, base.maxW),
       size: int(c.size, 40, 250, base.size), rows: int(c.rows, 1, 30, base.rows),
       min: int(c.min, 1, 100000, base.min),
     };
+  }
+
+  function cleanGroups(list) {
+    const seen = new Set();
+    return (Array.isArray(list) ? list : []).filter((g) => g && g.id && Array.isArray(g.keys)).map((g) => {
+      const keys = g.keys.filter((k) => typeof k === 'string' && !seen.has(k) && seen.add(k));
+      return Number.isFinite(g.x) && Number.isFinite(g.y) ? { id: g.id, keys, x: g.x, y: g.y } : { id: g.id, keys };
+    });
   }
 
   function writeNow() {
@@ -85,16 +96,42 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
   const view = (c) => ({ id: c.id, key: keyOf(c), uid: c.uid, nick: c.nick, count: c.count, mission: !!c.mission, t: c.t, src: srcFor(c) });
   function msg() {   // cards = 벽지에 붙은 것, off = 방송인이 뗀 것
     return { type: 'wall', wall: {
-      cfg: w.cfg, pins: w.pins, rules: w.rules, canUndo: undo.length,
+      cfg: w.cfg, pins: w.pins, groups: w.groups, rules: w.rules, canUndo: undo.length,
       cards: w.cards.filter((c) => !c.off).map(view), off: w.cards.filter((c) => c.off).map(view),
     } };
   }
   function changed() { save(); broadcast(msg()); }
 
-  function remember(op) { undo.push({ pins: { ...w.pins }, removed: [], added: [], offs: [], ...op }); if (undo.length > 50) undo.shift(); }
+  function remember(op) { undo.push({ pins: { ...w.pins }, groups: w.groups.map((g) => ({ ...g, keys: [...g.keys] })), removed: [], added: [], offs: [], ...op }); if (undo.length > 50) undo.shift(); }
   function dropPins() {   // 카드가 하나도 없는 더미의 자리는 잊음
     const live = new Set(w.cards.map(keyOf));
     for (const k of Object.keys(w.pins)) if (!live.has(k)) delete w.pins[k];
+    for (const g of w.groups) g.keys = g.keys.filter((k) => live.has(k));
+    dropGroups();
+  }
+
+  // ---- 그룹 (손으로 묶은 더미들) ----
+  const groupOf = (key) => w.groups.find((g) => g.keys.includes(key));
+  const moved = (g) => g.x !== undefined;
+  function dropGroups() {   // 하나만 남은 그룹은 풀고, 남은 더미는 그 자리에 둠
+    for (const g of w.groups) if (g.keys.length === 1 && moved(g)) w.pins[g.keys[0]] = { x: g.x, y: g.y };
+    w.groups = w.groups.filter((g) => g.keys.length > 1);
+  }
+  function leave(key) {
+    const g = groupOf(key);
+    if (g) { g.keys = g.keys.filter((k) => k !== key); dropGroups(); }
+    return !!g;
+  }
+  // 그림을 바꾸면 더미 이름이 달라질 수 있음 → 옮겨 둔 자리와 그룹을 새 이름으로 이어 줌
+  function rekey(fn) {
+    const was = w.cards.map(keyOf), r = fn();
+    w.cards.forEach((c, i) => {
+      const k = keyOf(c), g = groupOf(was[i]);
+      if (k === was[i] || w.pins[k] || groupOf(k)) return;
+      if (g) g.keys.push(k); else if (w.pins[was[i]]) w.pins[k] = w.pins[was[i]];
+    });
+    dropPins();
+    return r;
   }
 
   function add({ id, nick, count, mission, file, def, ver }) {
@@ -178,7 +215,7 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     job.done = readList(id).then((got) => {
       if (list.loading !== job || stopped) return;      // 그사이 아이디를 바꿨으면 버림
       w.soop = got;
-      let hit = false; for (const c of w.cards) hit = fillSignature(c) || hit;
+      let hit = false; rekey(() => { for (const c of w.cards) hit = fillSignature(c) || hit; });
       if (hit) changed(); else save();
     }, (e) => {
       if (list.loading !== job) return;
@@ -194,6 +231,7 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
 
   // 8판까지는 더미 이름에 그림이 없었음 → 손으로 옮겨 둔 자리를 새 이름으로 이어 줌
   for (const c of w.cards) { const old = `${c.uid}|${c.count}`, k = keyOf(c); if (k !== old && w.pins[old] && !w.pins[k]) w.pins[k] = w.pins[old]; }
+  dropPins();
 
   // ---- 관리 화면이 부르는 것 ----
   const has = (key) => w.cards.some((c) => !c.off && keyOf(c) === key);
@@ -220,13 +258,39 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
       const x = Number(b.x), y = Number(b.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return { error: '자리가 잘못됐어요.' };
       remember({});
+      leave(b.key);   // 그룹에서 멀리 끌어내면 그 더미만 빠짐
       w.pins[b.key] = { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
       changed(); return {};
     },
-    unpin(b) {   // key 가 없으면 전부 자동 정렬
-      if (b.key ? !w.pins[b.key] : !Object.keys(w.pins).length) return { error: '손으로 옮긴 카드가 없어요.' };
+    unpin(b) {   // key 가 있으면 그 더미만 (그룹에서도 뺌), 없으면 옮긴 카드와 그룹을 모두 제자리로
+      if (b.key ? !w.pins[b.key] && !groupOf(b.key) : !Object.keys(w.pins).length && !w.groups.some(moved)) return { error: '손으로 옮긴 카드가 없어요.' };
       remember({});
-      if (b.key) delete w.pins[b.key]; else w.pins = {};
+      if (b.key) { leave(b.key); delete w.pins[b.key]; }
+      else { w.pins = {}; for (const g of w.groups) { delete g.x; delete g.y; } }
+      changed(); return {};
+    },
+    join(b) {   // key 더미를 to 더미 옆에 붙여 한 그룹으로
+      if (!has(b.key) || !has(b.to) || b.key === b.to) return { error: '없는 카드예요.' };
+      if (groupOf(b.key) && groupOf(b.key) === groupOf(b.to)) return {};
+      remember({});
+      leave(b.key); delete w.pins[b.key];
+      const g = groupOf(b.to);
+      if (g) g.keys.push(b.key);
+      else { w.groups.push({ id: ++w.seq, keys: [b.to, b.key], ...w.pins[b.to] }); delete w.pins[b.to]; }
+      changed(); return {};
+    },
+    movegroup(b) {
+      const g = w.groups.find((x) => x.id === b.id), x = Number(b.x), y = Number(b.y);
+      if (!g) return { error: '없는 그룹이에요.' };
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return { error: '자리가 잘못됐어요.' };
+      remember({});
+      g.x = Math.min(1, Math.max(0, x)); g.y = Math.min(1, Math.max(0, y));
+      changed(); return {};
+    },
+    ungroup(b) {   // 풀린 카드는 정렬 순서대로 제자리로
+      if (!w.groups.some((x) => x.id === b.id)) return { error: '없는 그룹이에요.' };
+      remember({});
+      w.groups = w.groups.filter((x) => x.id !== b.id);
       changed(); return {};
     },
     undo() {   // 그사이 새로 온 후원 카드는 그대로 둠
@@ -236,7 +300,7 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
       w.cards = [...w.cards.filter((c) => !added.has(c.id)), ...u.removed].sort((a, b) => a.id - b.id);
       const before = new Map(u.offs);
       for (const c of w.cards) if (before.has(c.id)) { if (before.get(c.id)) c.off = true; else delete c.off; }
-      w.pins = u.pins; dropPins(); changed();
+      w.pins = u.pins; w.groups = u.groups; dropPins(); changed();
       return {};
     },
     rule(b) {
@@ -244,12 +308,12 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
       if (!r) return { error: '없는 그림이에요.' };
       const v = range(b);
       if (v.error) return v;
-      Object.assign(r, v); changed(); return {};
+      rekey(() => Object.assign(r, v)); changed(); return {};
     },
     delrule(b) {
       const r = w.rules.find((x) => x.id === b.id);
       if (!r) return { error: '이미 지운 그림이에요.' };
-      w.rules = w.rules.filter((x) => x !== r);
+      rekey(() => { w.rules = w.rules.filter((x) => x !== r); });
       try { fs.unlinkSync(path.join(IMG, r.file)); } catch {}
       changed(); return {};
     },
@@ -273,8 +337,8 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     catch (e) { return { error: '그림을 저장하지 못했어요: ' + e.message }; }
     // 같은 개수·같은 사람 그림이 있으면 새 그림으로 바꿈
     const old = v.min || v.who ? w.rules.find((r) => r.min === v.min && r.max === v.max && same(r.who, v.who)) : null;
-    if (old) { w.rules = w.rules.filter((r) => r !== old); try { fs.unlinkSync(path.join(IMG, old.file)); } catch {} }
-    w.rules.push({ id, file, ...v });
+    rekey(() => { w.rules = [...w.rules.filter((r) => r !== old), { id, file, ...v }]; });
+    if (old) { try { fs.unlinkSync(path.join(IMG, old.file)); } catch {} }
     changed();
     return { id, replaced: !!old };
   }
