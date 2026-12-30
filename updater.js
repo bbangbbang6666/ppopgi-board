@@ -132,10 +132,8 @@ function rollback(skip = true){
 // 방송 중에 새 버전이 나왔는지만 살짝 확인 (바꾸지는 않음)
 async function peek(){
   if (!enabled()) return null;
-  try {
-    const { m } = await remoteManifest();
-    return m.version > localManifest().version && m.version !== skipped() ? { version: m.version, date: m.date || '', note: m.note || '' } : null;
-  } catch { return null; }
+  const { m } = await remoteManifest();   // 인터넷이 안 되면 오류를 그대로 던짐 (부르는 쪽이 '확인 못 함'으로 알려 줌)
+  return m.version > localManifest().version && m.version !== skipped() ? { version: m.version, date: m.date || '', note: m.note || '' } : null;
 }
 
 module.exports = { update, peek, rollback, localManifest, lastUpdate, skipped, enabled };

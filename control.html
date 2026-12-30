@@ -66,9 +66,10 @@
   #upmsg.bad{color:var(--red)}
   #upBtn{min-width:190px}
   #upBtn:disabled{background:#e9e2d6;color:#6f6252;cursor:default;filter:none}
-  #upBtn:not(:disabled){background:var(--red);color:#fff;font-size:19px;padding:11px 20px;animation:upglow 1.4s ease-in-out infinite}
+  #upBtn:not(.go){background:#e9e2d6;color:#6f6252}
+  #upBtn.go{background:var(--red);color:#fff;font-size:19px;padding:11px 20px;animation:upglow 1.4s ease-in-out infinite}
   @keyframes upglow{50%{box-shadow:0 0 0 7px rgba(214,40,40,.22)}}
-  @media (prefers-reduced-motion:reduce){#upBtn:not(:disabled){animation:none}}
+  @media (prefers-reduced-motion:reduce){#upBtn.go{animation:none}}
   main[hidden]{display:none}
   button:disabled{opacity:.5;cursor:default}
   #upBtn:disabled{opacity:1}
@@ -114,9 +115,10 @@
   <div class="url">뽑기판 방송 주소 <code id="ourl"></code><button id="copy">복사</button></div>
 </header>
 <div id="upbar">
-  <button id="upBtn" disabled>최신 버전이에요</button>
+  <button id="upBtn" disabled>확인하는 중…</button>
   <span class="inf">현재 파일: <b id="upNow"></b></span>
   <span class="inf">마지막 업데이트: <b id="upAt"></b></span>
+  <span class="inf">마지막 확인: <b id="upChk"></b></span>
   <div id="upmsg" role="status" hidden></div>
 </div>
 
@@ -502,9 +504,13 @@ function renderApp(a){
   $('upAt').textContent = when(a.at);
 
   const btn = $('upBtn');
-  btn.disabled = busy || !n || !n.ready;
+  const c = a.check || {at: 0}, go = !busy && !!n && n.ready;   // go = 눌러서 업데이트, 아니면 눌러서 새 버전 확인
+  $('upChk').textContent = c.busy ? '확인하는 중…' : c.at ? new Date(c.at).toTimeString().slice(0, 5) : '아직 안 함';
+  btn.classList.toggle('go', go);
+  btn.disabled = busy || !!n && !n.ready || !n && c.busy;
+  btn.title = !n && !busy ? '누르면 새 버전이 있는지 바로 확인해요' : '';
   btn.textContent = busy ? (up.step === 'down' ? '새 버전 받는 중…' : '다시 켜는 중…')
-    : !n ? '최신 버전이에요'
+    : !n ? (c.busy ? '확인하는 중…' : c.at && !c.fail ? '최신 버전이에요 · 지금 확인' : '새 버전 확인하기')
     : n.ready ? `${vNew(n, a)}으로 업데이트` : `${vNew(n, a)} 받는 중…`;
   $('upbar').classList.toggle('new', !!n);
 
@@ -512,14 +518,25 @@ function renderApp(a){
   if (up && up.step === 'fail') t = up.text;
   else if (busy) t = '방송도우미가 잠깐 꺼졌다가 저절로 다시 켜져요. 창을 닫지 말고 기다려 주세요.';
   else if (n) t = n.note ? '새 버전에서 바뀌는 점: ' + n.note : '새 버전이 나왔어요.';
+  else if (c.fail) t = '새 버전이 있는지 확인하지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.';
   else if (a.skip) t = '새 버전이 이 컴퓨터에서 켜지지 않아 이전 버전으로 되돌렸어요. 고친 버전이 나오면 버튼이 켜져요.';
+  else if (asked && !c.busy) t = '방금 확인했어요. 지금 쓰는 것이 최신 버전이에요.';
   else if (sessionStorage.getItem('updated')) t = `✅ ${vDay(a)}으로 바뀌었어요.${a.note ? ' 바뀐 점: ' + a.note : ''}`;
   else if (a.note) t = '이 버전에서 바뀐 점: ' + a.note;
   $('upmsg').hidden = !t; $('upmsg').textContent = t;
-  $('upmsg').classList.toggle('bad', !!(up && up.step === 'fail') || (!n && !!a.skip));
+  $('upmsg').classList.toggle('bad', !!(up && up.step === 'fail') || (!n && (!!a.skip || !!c.fail)));
 }
+let asked = false, askTimer = null;   // 방금 버튼으로 확인했음 (잠깐 안내를 보여 줌)
 $('upBtn').onclick = async () => {
-  const n = appInfo && appInfo.newer; if (!n) return;
+  if (!appInfo) return;
+  const n = appInfo.newer;
+  if (!n){
+    clearTimeout(askTimer); asked = true;
+    try { await api('/api/update/check'); } catch (e) { asked = false; return alert(e.message); }
+    askTimer = setTimeout(() => { asked = false; if (appInfo) renderApp(appInfo); }, 8000);
+    return;
+  }
+  if (!n.ready) return;
   if (!confirm(`${vNew(n, appInfo)}으로 업데이트할까요?\n\n방송도우미가 잠깐 꺼졌다가 저절로 다시 켜져요.\n꺼져 있는 동안 온 별풍선·채팅은 받지 못하니, 방송 중이면 잠잠할 때 눌러 주세요.\n\n경품·뜯은 칸·뽑기권은 그대로 남아요.`)) return;
   try { await api('/api/update'); } catch (e) { alert(e.message); }
 };

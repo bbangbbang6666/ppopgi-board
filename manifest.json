@@ -1,7 +1,7 @@
 {
- "version": 9,
+ "version": 10,
  "date": "2026-12-31",
- "note": "풍벽지에 SOOP 시그니처·일반 풍선이 저절로 붙음, 들어온 후원 목록에서 떼기·다시 붙이기",
+ "note": "업데이트 버튼에서 새 버전을 바로 확인할 수 있음, 앱도 10분마다 확인",
  "files": {
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
@@ -20,8 +20,8 @@
    "size": 9726
   },
   "control.html": {
-   "sha256": "a1a06c919b13e5254e7e5accee0933c6a255fa36ae7d7d01fd23164cc8486e9d",
-   "size": 32386
+   "sha256": "61b6ae7812f1753430d0db089a42337664031611860c97655ac5d4849e4a23ff",
+   "size": 33609
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -36,16 +36,16 @@
    "size": 56373
   },
   "server.js": {
-   "sha256": "c304a7fb2b05621588f5bd47d6a7e60b32094b0bd363cbb7babfe372f7999c41",
-   "size": 29647
+   "sha256": "26d5e8542efa80a75fa24b6133a6e3323eaafcffa472a4f83bf4b036a15a6a84",
+   "size": 30787
   },
   "soop.js": {
    "sha256": "536cb9500aa40488af7e7b848dcbdf003eab5cc2851ea2accdb9758589f0f1d2",
    "size": 9714
   },
   "updater.js": {
-   "sha256": "fb0409caeba2076fd82eb42fd6202406ae1dd0af521cde85ce742440646343f7",
-   "size": 7708
+   "sha256": "29a014f9c223cb61f96453b28f05bc8e2bd653c928a8351a433326811543dc02",
+   "size": 7778
   },
   "wall-admin.js": {
    "sha256": "3eb76d4c1e045d0d297699ac3e3e288ade10d4b344ce2a6a008ac70737026f8e",
@@ -60,8 +60,8 @@
    "size": 21404
   },
   "사용법.txt": {
-   "sha256": "776f3602f94a63a819630c8b70878ef7382aaad54013df3aab00c4ee08a8b6b8",
-   "size": 6708
+   "sha256": "cd3918e69078d3db8b00c1d5118201021d5e942acdc762f36be6bbecd18eeb04",
+   "size": 6835
   },
   "설명서.html": {
    "sha256": "04f19d760d707f7a5dcef532095e53fd44ef6e1822b386f28072a95b429fa4c8",

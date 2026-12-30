@@ -138,6 +138,7 @@ function setupUpdater() {
   if (!autoUpdater || !app.isPackaged) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  let told = '', lastCheck = 0;
   autoUpdater.on('update-available', (info) => {
     if (!updateReady) global.ppopgiHost.setNewer({ version: 'v' + info.version, date: dayOf(info), note: plainNotes(info.releaseNotes), ready: false });
   });
@@ -145,6 +146,8 @@ function setupUpdater() {
     updateReady = dayName(info); refreshMenu();
     global.ppopgiHost.setNewer({
       version: 'v' + info.version, date: dayOf(info), note: plainNotes(info.releaseNotes), ready: true });
+    if (told === info.version) return;   // 확인할 때마다 다시 불리므로 알림은 버전마다 한 번만
+    told = info.version;
     notify('새 버전을 받아 두었어요', `${dayName(info)} — 관리 화면 맨 위 '업데이트' 버튼을 누르면 바뀌어요. 방송 중에는 그대로 써도 돼요.`);
     log('업데이트 받음', info.version);
   });
@@ -155,9 +158,13 @@ function setupUpdater() {
       global.ppopgiHost.setUp({ step: 'fail', text: '설치하지 못했어요. 앱을 완전히 껐다가 다시 켜 주세요.' });
     }
   });
-  const check = () => autoUpdater.checkForUpdates().catch((e) => log('업데이트 확인 실패', e && e.message));
-  setTimeout(check, 3000);
-  setInterval(check, 60 * 60 * 1000);
+  // 언제 확인할지는 board/server.js 가 정함 (켠 뒤 5초, 10분마다, 버튼을 누를 때). 실패는 위 'error' 에서 기록
+  global.ppopgiHost.checkUpdate = async () => {
+    if (updateReady && Date.now() - lastCheck < 55 * 60 * 1000) return false;   // 이미 받아 뒀으면 1시간에 한 번만 (큰 설치 파일을 또 검사하지 않게)
+    const r = await autoUpdater.checkForUpdates();
+    lastCheck = Date.now();
+    if (r && r.downloadPromise) r.downloadPromise.catch(() => {});        // 받다가 끊기면 다음 확인 때 다시 받음
+  };
 }
 
 // ---- 시작 ----

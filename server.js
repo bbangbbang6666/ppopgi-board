@@ -177,21 +177,31 @@ const app = {
   newer: null,                                                  // { version, date, note, ready } ready = 버튼을 눌러도 됨
   up: null,                                                     // 업데이트 중 { step: 'down' | 'restart' | 'fail', text }
   skip: HOST ? 0 : updater.skipped(),                           // 안 켜져서 되돌린 판
+  check: { at: 0, busy: false, fail: false },                   // 새 버전 확인 { 마지막으로 확인된 때, 확인하는 중, 방금 확인 못 함 }
 };
 function setUp(up) { app.up = up; broadcast({ type: 'app', app }); }
 function setNewer(n) {
   if (JSON.stringify(n) !== JSON.stringify(app.newer)) { app.newer = n; broadcast({ type: 'app', app }); }
 }
 if (HOST) { HOST.setNewer = setNewer; HOST.setUp = setUp; }   // 앱 업데이트 알림은 앱이 알려 줌
-else {
-  const checkNewer = async () => {
-    if (stopped || (app.up && app.up.step !== 'fail')) return;
+// 새 버전이 있는지 확인: 켠 뒤 5초, 그다음 10분마다, 그리고 관리 화면 버튼을 누를 때
+const updating = () => !!app.up && app.up.step !== 'fail';
+let checking = null;
+function checkNewer() {
+  if (stopped || updating() || (HOST && !HOST.checkUpdate)) return Promise.resolve();
+  if (checking) return checking;                       // 이미 확인하는 중이면 그 결과를 같이 기다림
+  const done = (c) => { app.check = { ...app.check, busy: false, ...c }; if (!stopped) broadcast({ type: 'app', app }); };
+  app.check = { ...app.check, busy: true };
+  broadcast({ type: 'app', app });
+  checking = (async () => {
+    if (HOST) return HOST.checkUpdate();               // 찾으면 앱이 setNewer 로 알려 줌
     const n = await updater.peek();
-    setNewer(n && { ...n, ready: true });
-  };
-  setTimeout(checkNewer, 5000);
-  setInterval(checkNewer, 10 * 60 * 1000);
+    if (!updating()) setNewer(n && { ...n, ready: true });
+  })().then((r) => done(r === false ? {} : { at: Date.now(), fail: false }), () => done({ fail: true })).finally(() => { checking = null; });
+  return checking;
 }
+setTimeout(checkNewer, 5000);
+setInterval(checkNewer, 10 * 60 * 1000);
 const stateMsg = () => ({ type: 'state', state, link, app });
 function changed() { save(); broadcast(stateMsg()); }
 
@@ -475,9 +485,10 @@ async function handle(req, res) {
 
   const body = await readBody(req);
 
-  if (p === '/api/update') {
+  if (p === '/api/update' || p === '/api/update/check') {
     const from = req.headers.origin;   // 다른 사이트가 몰래 누르지 못하게
     if (from && from !== `http://${req.headers.host}`) return send(res, 403, { error: '관리 화면에서만 누를 수 있어요.' });
+    if (p === '/api/update/check') { await checkNewer(); return send(res, 200, { ok: true, check: app.check, newer: app.newer }); }
     const r = startUpdate();
     if (r.error) return send(res, 400, { error: r.error });
     return send(res, 200, { ok: true });
