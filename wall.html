@@ -49,7 +49,8 @@
   .gr.under .gh{bottom:auto;top:-2px;margin:0;border-radius:8px 0 8px 0}
   .gr.right .gh{left:auto;right:-2px}
   .gh button{font:13px 'Jua','Malgun Gothic',sans-serif;border:0;border-radius:6px;padding:3px 8px;background:#fff;color:#274fc0;cursor:pointer}
-  .edit .st.near .in{outline:3px solid #3b6cf0;outline-offset:2px}
+  .edit .st.near .in{outline:2px solid #3b6cf0;outline-offset:1px}
+  #line{position:absolute;left:0;top:0;z-index:69;border-radius:9px;background:#3b6cf0;box-shadow:0 0 0 2px #fff;pointer-events:none}
   #tip{position:absolute;left:0;top:0;z-index:70;padding:5px 11px;border-radius:99px;background:#3b6cf0;color:#fff;font-size:14px;white-space:nowrap;pointer-events:none}
   #none{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:#6f5a44;font-size:17px;line-height:1.5}
   .edit.empty #none{display:flex}
@@ -115,24 +116,85 @@ function measure(list, unit, limit){
     s.h = s.ih + (s.many ? 1 : s.cards.length) * s.lh;
   }
 }
-function pack(list, W, H){   // 구석부터 한 줄씩. 들어갈 자리가 있는 첫 줄에 쌓음
-  const maxH = H * wall.cfg.maxH / 100, maxW = W * wall.cfg.maxW / 100, cols = [];
-  let ok = true;
+// 손으로 놓은 카드나 그룹과 겹치면 그것을 돌려줌
+const hit = (obs, x, y, w, h) => obs.find(o => x + w > o.x + 2 && o.x + o.w > x + 2 && y + h > o.y + 2 && o.y + o.h > y + 2);
+function pack(list, a, obs){   // 구석부터 한 줄씩. 들어갈 자리가 있는 첫 줄에 쌓음 (손으로 놓은 것은 피함)
+  const cols = []; let ok = true, end = 0;
+  const fit = (c, s) => {      // c 줄에서 s 가 들어갈 높이. 없으면 -1
+    let up = c.h, o;
+    while (up + s.h <= a.maxH + 1){
+      const x = a.right ? a.W - c.x - s.w : c.x, y = a.top ? up : a.H - up - s.h;
+      if (!(o = hit(obs, x, y, s.w, s.h))) return up;
+      up = Math.max(up + 1, a.top ? o.y + o.h : a.H - o.y);
+    }
+    return -1;
+  };
   for (const s of list){
-    let c = cols.find(c => s.w <= c.w + 1 && c.h + s.h <= maxH + 1);
-    if (!c){ c = {w: s.w, h: 0}; cols.push(c); if (s.h > maxH + 1) ok = false; }
-    s.col = c; s.up = c.h; c.h += s.h;
+    let up = -1, c = cols.find(c => s.w <= c.w + 1 && (up = fit(c, s)) >= 0);
+    if (!c){
+      c = {x: end, w: s.w, h: 0}; up = fit(c, s);
+      while (up < 0 && obs.length && c.x + s.w < a.maxW){ c.x += Math.max(4, s.w / 8); up = fit(c, s); }   // 막힌 곳을 지나서
+      if (up < 0){ up = 0; ok = false; }
+      cols.push(c); end = c.x + c.w;
+    }
+    s.x = a.right ? a.W - c.x - s.w : c.x; s.y = a.top ? up : a.H - up - s.h; c.h = up + s.h;
   }
-  let x = 0;
-  for (const c of cols){ c.x = x; x += c.w; }
-  return ok && x <= maxW + 1;
+  return ok && end <= a.maxW + 1;
+}
+// 순서대로 줄 세우되 손으로 놓은 카드와 그룹은 피해 감. 쓴 높이를 돌려줌
+function wrap(blocks, a, obs){
+  const X0 = a.right ? a.W - a.maxW : 0, X1 = X0 + a.maxW;
+  let done = [];
+  const lay = top => {
+    let y = top, end = top; done = [];
+    for (const b of blocks) for (let i = 0; i < b.list.length;){
+      let band = b.list[i].h, row, up, last;
+      for (;;){
+        let x = X0; row = []; last = 0;
+        for (let j = i; j < b.list.length; j++){
+          const s = b.list[j]; let o;
+          while (x + s.w <= X1 + 1 && (o = hit(obs, x, y, s.w, band))){ x = Math.max(x + 1, o.x + o.w + b.gap); last = row.length; }
+          if (x + s.w > X1 + 1 && !(!obs.length && !row.length)) break;
+          s.x = x; x += s.w + b.gap; row.push(s);
+        }
+        up = Math.max(0, ...row.map(s => s.ih)); const need = up + Math.max(0, ...row.map(s => s.h - s.ih));
+        if (need <= band + .01) { if (row.length) band = need; break; }
+        band = need;
+      }
+      if (!row.length){                     // 이 높이에는 자리가 없음 → 막고 있는 것 아래로
+        const under = obs.filter(o => o.y + o.h > y + 1).map(o => o.y + o.h);
+        if (!under.length || y > a.H * 3) return Infinity;
+        y = Math.max(y + 1, Math.min(...under) + b.gap); continue;
+      }
+      if (a.right){ const e = row.at(-1), d = X1 - e.x - e.w; for (const s of row.slice(last)) s.x += d; }
+      for (const s of row) s.y = y + up - s.ih;
+      done.push(row); i += row.length; end = y + band; y = end + (i < b.list.length ? b.gap : blocks.gap);
+    }
+    return end;
+  };
+  if (a.top) return lay(0);
+  let h = Math.min(a.H, blocks.h);
+  for (let n = 0; n < 60; n++){              // 아래쪽에 쌓을 때는 맨 아래에 딱 맞는 높이를 찾음
+    const over = lay(a.H - h) - a.H;
+    if (over <= 1){                          // 남은 틈만큼 아래 줄부터 내려서 바닥에 붙임
+      for (const row of done.reverse()){
+        if (row.some(s => hit(obs, s.x, s.y - over, s.w, s.h))) break;
+        for (const s of row) s.y -= over;
+      }
+      return h;
+    }
+    if (h >= a.H) return Infinity;
+    h = Math.min(a.H, h + Math.max(4, Math.min(over, a.H / 20)));
+  }
+  return Infinity;
 }
 // 왼쪽에서 오른쪽, 위에서 아래로 순서대로 놓음. 한 줄 안에서는 그림 아래쪽과 이름표 위쪽을 나란히 맞춤
-function rows(list, maxW, gap, per = Infinity){
-  let x = 0, y = 0, w = 0, row = [];
+function rows(list, maxW, gap, per = Infinity, right = false){
+  let x = 0, y = 0, w = 0, row = [], n = 0; const ends = [];
   const next = () => {
     const up = Math.max(...row.map(s => s.ih));
-    for (const s of row) s.ry = y + up - s.ih;
+    row.forEach((s, i) => { s.ry = y + up - s.ih; s.cell = [i, n]; });
+    ends.push([row, x - gap]); n++;
     y += up + Math.max(...row.map(s => s.h - s.ih)) + gap; w = Math.max(w, x - gap); x = 0; row = [];
   };
   for (const s of list){
@@ -140,55 +202,86 @@ function rows(list, maxW, gap, per = Infinity){
     s.rx = x; x += s.w + gap; row.push(s);
   }
   if (row.length) next();
+  if (right) for (const [r, end] of ends) for (const s of r) s.rx += w - end;   // 오른쪽에 쌓을 때는 오른쪽 끝을 맞춤
   return {w, h: Math.max(0, y - gap)};
 }
+// 손으로 놓은 그룹: 칸과 줄을 맞춰 놓음. 칸 안에서는 가운데, 줄 안에서는 그림 아래쪽을 나란히 맞춤
+function grid(g, gap){
+  const cs = new Map(), rs = new Map(), num = (a, b) => a[0] - b[0];
+  for (const s of g.list){
+    const [c, r] = s.cell = g.cells[s.key], row = rs.get(r) || {up: 0, dn: 0};
+    cs.set(c, Math.max(cs.get(c) || 0, s.w)); rs.set(r, {up: Math.max(row.up, s.ih), dn: Math.max(row.dn, s.h - s.ih)});
+  }
+  let x = 0, y = 0; const col = new Map(), line = new Map();
+  for (const [c, w] of [...cs].sort(num)){ col.set(c, {mid: x + w / 2, step: w + gap}); x += w + gap; }
+  for (const [r, o] of [...rs].sort(num)){ line.set(r, {mid: y + o.up, step: o.up + o.dn + gap}); y += o.up + o.dn + gap; }
+  for (const s of g.list){ s.rx = col.get(s.cell[0]).mid - s.w / 2; s.ry = line.get(s.cell[1]).mid - s.ih; }
+  // at 칸이 지금 안 보이면(뗀 카드) 가장 가까운 칸에서 미루어 셈
+  const at = (m, n) => { const k = [...m.keys()].reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a), o = m.get(k); return o.mid + (n - k) * o.step; };
+  return {w: x - gap, h: y - gap, ax: at(col, g.at[0]), ay: at(line, g.at[1])};
+}
+let VH = innerHeight;   // 자리를 비율로 바꿀 때 쓰는 화면 높이
 let groups = [];   // 화면에 놓인 그룹 {id, list, x, y, w, h}
 function layout(){
-  const W = innerWidth, H = innerHeight, list = stacks(), pins = wall.pins || {};
-  groups = (wall.groups || []).map(g => ({...g, pin: g.x !== undefined, list: list.filter(s => g.keys.includes(s.key))})).filter(g => g.list.length);
-  for (const g of groups) for (const s of g.list) s.group = g;
+  // 크기가 다른 미리 보기와 방송 화면이 똑같이 놓이도록, 늘 가로 1920으로 계산한 다음 화면 크기에 맞춰 줄임
+  const W = 1920, K = innerWidth / W, real = innerHeight / K, H = Math.abs(real - 1080) < 14 ? 1080 : real, list = stacks(), pins = wall.pins || {};
+  groups = (wall.groups || []).map(g => ({...g, pin: g.x !== undefined, x0: g.x, y0: g.y, list: list.filter(s => g.keys.includes(s.key))})).filter(g => g.list.length);
+  for (const g of groups){
+    for (const s of g.list) s.group = g;
+    if (g.order && wall.cfg.sort === 'time') g.list.sort((a, b) => a.count - b.count);   // '순서대로'를 누른 그룹은 개수 순서
+  }
   const auto = list.filter(s => !pins[s.key] && !s.group), flow = groups.filter(g => !g.pin);
   const sorted = wall.cfg.sort !== 'time', maxH = H * wall.cfg.maxH / 100, maxW = W * wall.cfg.maxW / 100;
-  let blocks = [];   // 정렬할 때: 그룹 묶음이 위, 나머지가 아래
+  const right = wall.cfg.corner[0] === 'r', top = wall.cfg.corner[1] === 't';
+  let gap = 0, blocks = [];   // 정렬할 때: 그룹 묶음이 위, 나머지가 아래
   let unit = Math.max(W, H) / 1920 * wall.cfg.size / 100, limit = wall.cfg.rows;
   // 정해 둔 넓이에 안 들어가면: 긴 더미부터 묶고 → 그래도 안 되면 조금씩 작게
   for (;;){
     measure(list, unit, limit);
-    const gap = 5 * unit; let ok = true;
+    gap = 5 * unit; let ok = true;
     for (const g of groups){
-      Object.assign(g, rows(g.list, g.pin ? W : maxW, gap, Math.max(4, Math.ceil(Math.sqrt(g.list.length * 1.6)))));
+      let o = g.cells && grid(g, gap);
+      if (!o || !g.pin && (o.w > maxW || o.h > maxH)) o = rows(g.list, g.pin ? W : maxW, gap, Math.max(4, Math.ceil(Math.sqrt(g.list.length * 1.6))));
+      Object.assign(g, o);
       g.ih = g.h; if (g.w > W + 1 || g.h > H + 1) ok = false;
     }
+    // 손으로 놓은 카드와 그룹의 자리를 먼저 정함
+    const fixed = [...groups.filter(g => g.pin), ...list.filter(s => pins[s.key] && !s.group)];
+    for (const s of fixed){
+      const p = s.list ? s : pins[s.key], X = p === s ? s.x0 : p.x, Y = p === s ? s.y0 : p.y;
+      if (s.list && s.cells){ s.x = X * W - s.ax; s.y = Y * H - s.ay; }
+      else if (p.dc !== undefined){ s.x = X * W - s.w / 2 + p.dc * (s.w + gap); s.y = Y * H - s.ih + p.dr * (s.h + gap); }
+      else { s.x = X * W; s.y = Y * H - s.h; }
+      s.x = Math.max(0, Math.min(W - s.w, s.x)); s.y = Math.max(0, Math.min(H - s.h, s.y));
+    }
+    // 쌓는 자리를 가로막은 것만 피하고, 그만큼 높이를 더 쓸 수 있게 함
+    const obs = fixed.filter(o => right ? o.x + o.w > W - maxW : o.x < maxW), low = obs.filter(o => top ? o.y < maxH : o.y + o.h > H - maxH);
+    const area = {W, H, right, top, maxW, maxH: Math.min(H, maxH + Math.max(0, ...low.map(o => o.h)))};
     if (sorted){
-      blocks = [flow, auto].filter(l => l.length).map(l => ({list: l, ...rows(l, maxW, gap * (l === flow ? 3 : 1))}));
+      blocks = [flow, auto].filter(l => l.length).map(l => ({list: l, gap: gap * (l === flow ? 3 : 1), ...rows(l, maxW, gap * (l === flow ? 3 : 1), Infinity, right)}));
       blocks.w = Math.max(0, ...blocks.map(b => b.w)); blocks.gap = gap * 3;
       blocks.h = blocks.reduce((h, b) => h + b.h, 0) + Math.max(0, blocks.length - 1) * blocks.gap;
-      if (blocks.w > maxW + 1 || blocks.h > maxH + 1) ok = false;
-    } else if (!pack([...flow, ...auto], W, H)) ok = false;
+      if (!obs.length){
+        if (blocks.w > maxW + 1 || blocks.h > maxH + 1) ok = false;
+        let y = top ? 0 : H - blocks.h;
+        for (const b of blocks){
+          for (const s of b.list){ s.x = (right ? W - b.w : 0) + s.rx; s.y = y + s.ry; }
+          y += b.h + blocks.gap;
+        }
+      } else if (blocks.w > maxW + 1 || wrap(blocks, area, obs) > area.maxH + 1) ok = false;
+    } else if (!pack([...flow, ...auto], area, obs)) ok = false;
     if (ok) break;
     if (limit > 1){ limit--; continue; }
     if (unit < Math.max(W, H) / 1920 * .3) break;
     unit *= .94;
   }
-  const right = wall.cfg.corner[0] === 'r', top = wall.cfg.corner[1] === 't';
-  if (sorted){
-    let y = top ? 0 : H - blocks.h;
-    for (const b of blocks){
-      for (const s of b.list){ s.x = (right ? W - b.w : 0) + s.rx; s.y = y + s.ry; }
-      y += b.h + blocks.gap;
-    }
-  }
   for (const s of [...groups, ...list]){   // 그룹 자리를 먼저 정하고, 그 안의 카드를 놓음
-    const g = s.group, p = s.list ? s.pin && s : pins[s.key];
-    if (g){ s.x = g.x + s.rx; s.y = g.y + s.ry; s.pinned = true; continue; }
-    if (p){ s.x = p.x * W; s.y = p.y * H - s.h; }
-    else if (!sorted){
-      s.x = right ? W - s.col.x - s.w : s.col.x;
-      s.y = top ? s.up : H - s.up - s.h;
-    }
+    if (s.group){ s.x = s.group.x + s.rx; s.y = s.group.y + s.ry; s.pinned = true; continue; }
+    s.pinned = s.list ? s.pin : !!pins[s.key];
     s.x = Math.max(0, Math.min(W - s.w, s.x)); s.y = Math.max(0, Math.min(H - s.h, s.y));
-    s.pinned = !!p;
   }
+  for (const s of [...groups, ...list]) for (const k of ['x', 'y', 'w', 'h', 'ih', 'lh', 'k', 'ax', 'ay']) if (s[k] !== undefined) s[k] *= K;
+  VH = H * K;
   return list;
 }
 
@@ -271,13 +364,16 @@ function drawGroups(){
     let f = frames.get(g.id);
     if (!f){
       f = document.createElement('div'); f.className = 'gr';
-      f.innerHTML = '<div class="gh" title="끌면 그룹이 한꺼번에 움직여요"><span></span><button>그룹 풀기</button></div>';
-      f.querySelector('button').onclick = () => api('ungroup', {id: g.id});
-      f.querySelector('button').onpointerdown = e => e.stopPropagation();
+      f.innerHTML = '<div class="gh" title="끌면 그룹이 한꺼번에 움직여요"><span></span><button title="1, 2, 3 순서로 다시 줄 세워요">순서대로</button><button>그룹 풀기</button></div>';
+      const [sort, free] = f.querySelectorAll('button');
+      sort.onclick = () => { const o = groups.find(x => x.id === g.id); if (o) api('order', {id: g.id, x: o.x / innerWidth, y: (o.y + o.h) / VH}); };
+      free.onclick = () => api('ungroup', {id: g.id});
+      sort.onpointerdown = free.onpointerdown = e => e.stopPropagation();
       dragGroup(f, g.id); stage.appendChild(f); frames.set(g.id, f);
     }
     f.querySelector('span').textContent = `⠿ 그룹 ${g.list.length}더미`;
-    f.classList.toggle('under', g.y < 36); f.classList.toggle('right', g.x + 170 > innerWidth);
+    f.classList.toggle('under', g.y < 36); f.querySelector('button').hidden = !g.cells;
+    f.classList.toggle('right', g.x + (g.cells ? 240 : 170) > innerWidth);
     f.style.width = px(g.w + 10); f.style.height = px(g.h + 10);
     if (!(held && held.gid === g.id)) f.style.transform = `translate(${px(g.x - 5)},${px(g.y - 5)})`;
   }
@@ -298,14 +394,15 @@ function dragGroup(f, id){
     if (!held || held.gid !== id) return;
     const g = now(), was = held;
     f.classList.remove('held'); if (g) for (const s of g.list) els.get(s.key).root.classList.remove('held');
-    if (save && g && Math.hypot(was.dx, was.dy) >= 4) await api('movegroup', {id, x: (g.x + was.dx) / innerWidth, y: (g.y + was.dy + g.h) / innerHeight});
+    if (save && g && Math.hypot(was.dx, was.dy) >= 4) await api('movegroup', {id, x: (g.x + was.dx + (g.cells ? g.ax : 0)) / innerWidth, y: (g.y + was.dy + (g.cells ? g.ay : g.h)) / VH});
     if (held === was) held = null;
     render();
   };
   h.addEventListener('pointerup', end(true)); h.addEventListener('pointercancel', end(false));
 }
-// 끌고 있는 카드가 다른 카드 옆에 왔는지: 가장 가까운 카드를 돌려줌
-function nearest(key, x, y, s){
+// 끌고 있는 카드가 다른 카드 옆에 왔는지: 마우스가 가리키는 카드, 없으면 가장 가까운 카드를 돌려줌
+function nearest(key, x, y, s, mx, my){
+  for (const [k, {s: o}] of els) if (k !== key && mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h) return o;
   const reach = Math.max(12, innerWidth * .014); let best = null;
   for (const [k, {s: o}] of els){
     if (k === key) continue;
@@ -317,10 +414,45 @@ function nearest(key, x, y, s){
   return best && best.s;
 }
 const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.appendChild(tip);
-function showNear(o, mine){
-  for (const [k, e] of els) e.root.classList.toggle('near', !!o && !mine && (k === o.key || !!o.group && o.group === e.s.group));
-  tip.hidden = !o; if (!o) return;
-  tip.textContent = mine ? '놓으면 그룹에 그대로 있어요' : o.group ? '놓으면 이 그룹에 들어가요' : '놓으면 한 그룹이 돼요';
+const line = document.createElement('div'); line.id = 'line'; line.hidden = true; document.body.appendChild(line);
+const SIDE = {l: [-1, 0, '왼쪽'], r: [1, 0, '오른쪽'], u: [0, -1, '위'], d: [0, 1, '아래']};
+// 끌고 있는 카드(마우스가 o 카드 위에 있으면 마우스)가 o 카드의 어느 쪽에 있는지
+function sideOf(o, s, x, y, mx, my){
+  if (mx >= o.x && mx <= o.x + o.w && my >= o.y && my <= o.y + o.h){ s = {w: 0, h: 0}; x = mx; y = my; }
+  const dx = (x + s.w / 2 - o.x - o.w / 2) / (s.w + o.w), dy = (y + s.h / 2 - o.y - o.h / 2) / (s.h + o.h);
+  return Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : (dy < 0 ? 'u' : 'd');
+}
+// key 카드를 o 카드의 side 쪽에 놓았을 때의 칸. 그 자리에 카드가 있으면 바깥쪽으로 한 칸씩 밀고, o 카드는 그대로 둠
+function place(o, side, key){
+  const g = o.group, cells = {};
+  if (!g) cells[o.key] = [0, 0];
+  else if (g.cells) for (const k in g.cells) cells[k] = [...g.cells[k]];
+  else {
+    for (const s of g.list) cells[s.key] = [...s.cell];
+    const end = Math.max(...g.list.map(s => s.cell[1])) + 1;
+    g.keys.filter(k => !cells[k]).forEach((k, i) => cells[k] = [i, end]);   // 떼어 둔 카드
+  }
+  delete cells[key];
+  const [dc, dr] = SIDE[side], at = [...cells[o.key]];
+  let put = [at[0] + dc, at[1] + dr], who = key;
+  while (who){
+    const next = Object.keys(cells).find(k => cells[k][0] === put[0] && cells[k][1] === put[1]);
+    cells[who] = put; put = [put[0] + dc, put[1] + dr]; who = next;
+  }
+  return {cells, at, x: (o.x + o.w / 2) / innerWidth, y: (o.y + o.ih) / VH};
+}
+function sameShape(a, b){
+  const n = m => { const v = Object.values(m), c = Math.min(...v.map(p => p[0])), r = Math.min(...v.map(p => p[1])); return Object.keys(m).sort().map(k => [k, m[k][0] - c, m[k][1] - r]).join('/'); };
+  return n(a) === n(b);
+}
+function showNear(o, side){
+  for (const [k, e] of els) e.root.classList.toggle('near', !!o && k === o.key);
+  tip.hidden = line.hidden = !o; if (!o) return;
+  const [dc, dr, word] = SIDE[side], T = 5;
+  line.style.width = px(dc ? T : o.w); line.style.height = px(dr ? T : o.h);
+  const lx = dc ? (dc < 0 ? o.x - T : o.x + o.w) : o.x, ly = dr ? (dr < 0 ? o.y - T : o.y + o.h) : o.y;
+  line.style.transform = `translate(${px(Math.max(0, Math.min(innerWidth - T, lx)))},${px(Math.max(0, Math.min(innerHeight - T, ly)))})`;
+  tip.textContent = `놓으면 ${word}에 붙어요`;
   const w = tip.offsetWidth; tip.style.transform = `translate(${px(Math.max(0, Math.min(innerWidth - w, held.x)))},${px(held.y > 34 ? held.y - 32 : held.y + 4)})`;
 }
 function makeEditable(root, key){
@@ -346,8 +478,10 @@ function makeEditable(root, key){
     root.style.transform = `translate(${px(held.x)},${px(held.y)})`;
     // 조금만 움직였을 때는 원래 옆에 있던 카드와 묶지 않음. Shift를 누르고 있으면 안 묶음
     const far = Math.hypot(held.x - s.x, held.y - s.y) > Math.min(s.w, s.h) * .4;
-    held.to = e.shiftKey || !(far || s.group) ? null : nearest(key, held.x, held.y, s);
-    showNear(held.to, !!held.to && !!s.group && held.to.group === s.group);
+    held.to = e.shiftKey || !far ? null : nearest(key, held.x, held.y, s, e.clientX, e.clientY);
+    held.side = held.to && sideOf(held.to, s, e.clientX - held.dx, e.clientY - held.dy, e.clientX, e.clientY);
+    held.stay = !!s.group && !far && !e.shiftKey;   // 그룹 안에서 조금만 움직이면 제자리로
+    showNear(held.to, held.side);
   });
   const drop = async () => {
     if (!held || held.key !== key) return;
@@ -355,8 +489,11 @@ function makeEditable(root, key){
     root.classList.remove('held'); showNear(null);
     const o = h.to && els.has(h.to.key) ? els.get(h.to.key).s : null;
     if (!h.moved && h.btn) await h.btn.act();
-    else if (h.moved && s && o){ if (!s.group || o.group !== s.group) await api('join', {key, to: o.key}); }
-    else if (h.moved && s) await api('pin', {key, x: h.x / innerWidth, y: (h.y + s.h) / innerHeight});
+    else if (h.moved && s && o){
+      const p = place(o, h.side, key);
+      if (!(s.group && s.group === o.group && s.group.cells && sameShape(s.group.cells, p.cells))) await api('join', {key, to: o.key, ...p});
+    }
+    else if (h.moved && s && !h.stay) await api('pin', {key, x: h.x / innerWidth, y: (h.y + s.h) / VH});
     if (held === h) held = null;
     render();
   };

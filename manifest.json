@@ -1,7 +1,7 @@
 {
- "version": 11,
+ "version": 12,
  "date": "2026-12-31",
- "note": "관리 화면 디자인 5개 중에서 고르기, 풍벽지 카드를 개수 순서대로 정렬하고 그룹으로 묶기",
+ "note": "풍벽지 카드가 놓은 쪽(왼쪽·오른쪽·위·아래)에 붙음, 그룹을 다시 순서대로 줄 세우기",
  "files": {
   "admin.css": {
    "sha256": "9f2b6e96b96402d9059aeb6df1154d361dfd768c2e324cf2bca862b9fdc4ad58",
@@ -56,24 +56,24 @@
    "size": 7778
   },
   "wall-admin.js": {
-   "sha256": "e97155e92f7c676c9fa51a8b49b9e28d6565acc18d41f9610ff330b0bf4cb67b",
-   "size": 16955
+   "sha256": "929033209fdc3a269eb1716ff2ca787ec25b9c7f863f27fab165144839802fe1",
+   "size": 17174
   },
   "wall.html": {
-   "sha256": "b6eadb2e62fed7110f7d947a33274f7f4684d72ae40ab8428ca3ecdd04ef4226",
-   "size": 21416
+   "sha256": "30aa6a514fdd2bf4cfa3c52f81403dd06728c2ab831c7722e9dd0a176fdcd650",
+   "size": 30572
   },
   "wall.js": {
-   "sha256": "6bed1ed4b5696fa00f1a70fa17b3e274ac8946de5268e0016ea8a70940b62890",
-   "size": 24888
+   "sha256": "a455c4c5f94278a63cf13758c41740a3c7dd7a61eb8db0a1e4e26744e9072120",
+   "size": 27177
   },
   "사용법.txt": {
-   "sha256": "5856d4d403b91b2db366556527361217375a687e9877869466dab88ec1eaea73",
-   "size": 7519
+   "sha256": "3a11718d4a83012818360c49d8335695330a57e98627bb7c5f4cf579acdec530",
+   "size": 7676
   },
   "설명서.html": {
-   "sha256": "ef646e25f5768acc38e3998076a388913636fc4df6da444c2bffdeece9d4e04a",
-   "size": 1624516
+   "sha256": "06440d28a7845f214264c04fb6f7fb9432ba72291fc056ff3b96cad8ab93d4da",
+   "size": 1624682
   },
   "실시간수정_보기.png": {
    "sha256": "d35050c271b1b1d99f9048239d31735e5a7e1757fbb144153e4d8735bacf34ed",

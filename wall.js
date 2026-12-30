@@ -37,6 +37,7 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     cards: Array.isArray(w.cards) ? w.cards.filter((c) => c && c.id && c.uid && c.count > 0) : [],
     pins: w.pins && typeof w.pins === 'object' ? w.pins : {},      // 손으로 옮긴 더미 { 더미이름: { x, y } } (화면 비율)
     groups: cleanGroups(w.groups),                                 // 묶은 더미들 { id, keys: [더미이름], x, y } (x·y가 없으면 저절로 놓임)
+    // cells { 더미이름: [칸, 줄] } 가 있으면 손으로 놓은 모양 그대로, 없으면 순서대로 줄 세움. cells 일 때 x·y 는 at 칸의 가운데·그림 아래쪽 자리
     rules: (Array.isArray(w.rules) ? w.rules : []).filter((r) => r && /^[0-9a-f]{12}\.(png|jpg|webp|gif)$/.test(r.file) && fs.existsSync(path.join(IMG, r.file))),
     cfg: cleanCfg(w.cfg),
     soop: w.soop && w.soop.id && Array.isArray(w.soop.sig) && Array.isArray(w.soop.groups) ? w.soop : null,   // 방송인의 SOOP 풍선 목록
@@ -56,11 +57,28 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     };
   }
 
+  // 칸 번호가 없거나 겹치는 더미는 맨 오른쪽 새 칸에 놓음
+  function fixCells(g) {
+    if (!g.cells) return;
+    const ok = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isInteger(n) && Math.abs(n) < 1000);
+    const cells = {}, used = new Set(), left = [];
+    for (const k of g.keys) {
+      const p = Object.hasOwn(g.cells, k) ? g.cells[k] : null;
+      if (ok(p) && !used.has(p.join())) { cells[k] = [p[0], p[1]]; used.add(p.join()); } else left.push(k);
+    }
+    if (!ok(g.at)) g.at = Object.values(cells)[0] || [0, 0];
+    let c = Math.max(g.at[0], ...Object.values(cells).map((p) => p[0]));
+    for (const k of left) cells[k] = [++c, g.at[1]];
+    g.cells = cells; g.at = [g.at[0], g.at[1]];
+  }
   function cleanGroups(list) {
     const seen = new Set();
     return (Array.isArray(list) ? list : []).filter((g) => g && g.id && Array.isArray(g.keys)).map((g) => {
       const keys = g.keys.filter((k) => typeof k === 'string' && !seen.has(k) && seen.add(k));
-      return Number.isFinite(g.x) && Number.isFinite(g.y) ? { id: g.id, keys, x: g.x, y: g.y } : { id: g.id, keys };
+      const r = { id: g.id, keys };
+      if (Number.isFinite(g.x) && Number.isFinite(g.y)) { r.x = g.x; r.y = g.y; }
+      if (g.cells && typeof g.cells === 'object') { r.cells = g.cells; r.at = g.at; fixCells(r); } else if (g.order) r.order = true;
+      return r;
     });
   }
 
@@ -102,24 +120,30 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
   }
   function changed() { save(); broadcast(msg()); }
 
-  function remember(op) { undo.push({ pins: { ...w.pins }, groups: w.groups.map((g) => ({ ...g, keys: [...g.keys] })), removed: [], added: [], offs: [], ...op }); if (undo.length > 50) undo.shift(); }
+  function remember(op) { undo.push({ pins: { ...w.pins }, groups: structuredClone(w.groups), removed: [], added: [], offs: [], ...op }); if (undo.length > 50) undo.shift(); }
   function dropPins() {   // 카드가 하나도 없는 더미의 자리는 잊음
     const live = new Set(w.cards.map(keyOf));
     for (const k of Object.keys(w.pins)) if (!live.has(k)) delete w.pins[k];
-    for (const g of w.groups) g.keys = g.keys.filter((k) => live.has(k));
+    for (const g of w.groups) { g.keys = g.keys.filter((k) => live.has(k)); fixCells(g); }
     dropGroups();
   }
 
   // ---- 그룹 (손으로 묶은 더미들) ----
   const groupOf = (key) => w.groups.find((g) => g.keys.includes(key));
   const moved = (g) => g.x !== undefined;
+  const clip = (n) => Math.min(1, Math.max(0, n));
   function dropGroups() {   // 하나만 남은 그룹은 풀고, 남은 더미는 그 자리에 둠
-    for (const g of w.groups) if (g.keys.length === 1 && moved(g)) w.pins[g.keys[0]] = { x: g.x, y: g.y };
+    for (const g of w.groups) {
+      if (g.keys.length !== 1 || !moved(g)) continue;
+      const k = g.keys[0], p = { x: g.x, y: g.y };
+      if (g.cells) { p.dc = g.cells[k][0] - g.at[0]; p.dr = g.cells[k][1] - g.at[1]; }   // at 칸에서 몇 칸 떨어진 자리인지
+      w.pins[k] = p;
+    }
     w.groups = w.groups.filter((g) => g.keys.length > 1);
   }
   function leave(key) {
     const g = groupOf(key);
-    if (g) { g.keys = g.keys.filter((k) => k !== key); dropGroups(); }
+    if (g) { g.keys = g.keys.filter((k) => k !== key); fixCells(g); dropGroups(); }
     return !!g;
   }
   // 그림을 바꾸면 더미 이름이 달라질 수 있음 → 옮겨 둔 자리와 그룹을 새 이름으로 이어 줌
@@ -128,7 +152,7 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
     w.cards.forEach((c, i) => {
       const k = keyOf(c), g = groupOf(was[i]);
       if (k === was[i] || w.pins[k] || groupOf(k)) return;
-      if (g) g.keys.push(k); else if (w.pins[was[i]]) w.pins[k] = w.pins[was[i]];
+      if (g) { g.keys.push(k); if (g.cells) g.cells[k] = g.cells[was[i]]; } else if (w.pins[was[i]]) w.pins[k] = w.pins[was[i]];
     });
     dropPins();
     return r;
@@ -269,14 +293,20 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
       else { w.pins = {}; for (const g of w.groups) { delete g.x; delete g.y; } }
       changed(); return {};
     },
-    join(b) {   // key 더미를 to 더미 옆에 붙여 한 그룹으로
+    // key 더미를 to 더미 옆에 붙여 한 그룹으로. 화면이 cells(놓은 쪽대로 짠 칸)와 to 더미의 자리(at, x, y)를 같이 보냄
+    join(b) {
       if (!has(b.key) || !has(b.to) || b.key === b.to) return { error: '없는 카드예요.' };
-      if (groupOf(b.key) && groupOf(b.key) === groupOf(b.to)) return {};
+      const same = groupOf(b.key) && groupOf(b.key) === groupOf(b.to), x = Number(b.x), y = Number(b.y);
+      if (b.cells && (typeof b.cells !== 'object' || !Number.isFinite(x) || !Number.isFinite(y))) return { error: '자리가 잘못됐어요.' };
+      if (same && !b.cells) return {};
       remember({});
-      leave(b.key); delete w.pins[b.key];
-      const g = groupOf(b.to);
-      if (g) g.keys.push(b.key);
-      else { w.groups.push({ id: ++w.seq, keys: [b.to, b.key], ...w.pins[b.to] }); delete w.pins[b.to]; }
+      if (!same) leave(b.key);
+      delete w.pins[b.key];
+      let g = groupOf(b.to);
+      if (!g) { w.groups.push(g = { id: ++w.seq, keys: [b.to], ...(b.cells ? {} : w.pins[b.to]) }); delete w.pins[b.to]; }
+      if (!same) g.keys.push(b.key);
+      if (b.cells) { g.cells = b.cells; g.at = b.at; g.x = clip(x); g.y = clip(y); delete g.order; }
+      fixCells(g);
       changed(); return {};
     },
     movegroup(b) {
@@ -284,7 +314,15 @@ module.exports = function createWall({ dataDir, broadcast, imageKind, bjid = () 
       if (!g) return { error: '없는 그룹이에요.' };
       if (!Number.isFinite(x) || !Number.isFinite(y)) return { error: '자리가 잘못됐어요.' };
       remember({});
-      g.x = Math.min(1, Math.max(0, x)); g.y = Math.min(1, Math.max(0, y));
+      g.x = clip(x); g.y = clip(y);
+      changed(); return {};
+    },
+    order(b) {   // 손으로 놓은 모양 대신 다시 순서대로 줄 세움
+      const g = w.groups.find((x) => x.id === b.id);
+      if (!g || !g.cells) return { error: '손으로 놓은 그룹이 아니에요.' };
+      remember({});
+      delete g.cells; delete g.at; g.order = true;
+      if (moved(g)) { const x = Number(b.x), y = Number(b.y); if (Number.isFinite(x) && Number.isFinite(y)) { g.x = clip(x); g.y = clip(y); } }
       changed(); return {};
     },
     ungroup(b) {   // 풀린 카드는 정렬 순서대로 제자리로
