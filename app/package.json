@@ -1,8 +1,8 @@
 {
   "name": "ppopgi-board",
-  "productName": "빵부기 뽑기판",
-  "version": "1.0.3",
-  "description": "SOOP 프릭샷플러스용 빵부기 뽑기판",
+  "productName": "뿌뿌_방송도우미",
+  "version": "1.0.4",
+  "description": "뿌뿌_방송도우미",
   "author": "bbangbbang6666",
   "license": "UNLICENSED",
   "private": true,
@@ -22,8 +22,8 @@
   },
   "build": {
     "appId": "com.bbangbbang6666.ppopgiboard",
-    "productName": "빵부기 뽑기판",
-    "copyright": "빵부기 뽑기판",
+    "productName": "뿌뿌_방송도우미",
+    "copyright": "뿌뿌_방송도우미",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -36,6 +36,7 @@
       "package.json"
     ],
     "win": {
+      "executableName": "빵부기 뽑기판",
       "target": [
         {
           "target": "nsis",
@@ -52,8 +53,8 @@
       "perMachine": false,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "빵부기 뽑기판",
-      "uninstallDisplayName": "빵부기 뽑기판",
+      "shortcutName": "뿌뿌_방송도우미",
+      "uninstallDisplayName": "뿌뿌_방송도우미",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true
     },

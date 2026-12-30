@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>빵부기 뽑기판 관리</title>
+<title>뿌뿌_방송도우미 관리</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#fdf3e1;--panel:#fff;--ink:#3a2614;--sub:#8a6f55;--red:#d62828;--line:#ead8bd;--ok:#2e9e4f}
@@ -97,7 +97,7 @@
 </head>
 <body>
 <header>
-  <h1>🍑 빵부기 뽑기판 관리 <span class="ver" id="ver"></span></h1>
+  <h1>🍑 뿌뿌_방송도우미 <span class="ver" id="ver"></span></h1>
   <span><span class="dot" id="dot"></span><span id="conn">연결 중…</span></span>
   <div class="url">뽑기판 방송 주소 <code id="ourl"></code><button id="copy">복사</button></div>
 </header>
@@ -498,7 +498,7 @@ function renderApp(a){
 
   let t = '';
   if (up && up.step === 'fail') t = up.text;
-  else if (busy) t = '뽑기판이 잠깐 꺼졌다가 저절로 다시 켜져요. 창을 닫지 말고 기다려 주세요.';
+  else if (busy) t = '방송도우미가 잠깐 꺼졌다가 저절로 다시 켜져요. 창을 닫지 말고 기다려 주세요.';
   else if (n) t = n.note ? '새 버전에서 바뀌는 점: ' + n.note : '새 버전이 나왔어요.';
   else if (a.skip) t = '새 버전이 이 컴퓨터에서 켜지지 않아 이전 버전으로 되돌렸어요. 고친 버전이 나오면 버튼이 켜져요.';
   else if (sessionStorage.getItem('updated')) t = `✅ ${vDay(a)}으로 바뀌었어요.${a.note ? ' 바뀐 점: ' + a.note : ''}`;
@@ -508,7 +508,7 @@ function renderApp(a){
 }
 $('upBtn').onclick = async () => {
   const n = appInfo && appInfo.newer; if (!n) return;
-  if (!confirm(`${vNew(n, appInfo)}으로 업데이트할까요?\n\n뽑기판이 잠깐 꺼졌다가 저절로 다시 켜져요.\n꺼져 있는 동안 온 별풍선·채팅은 받지 못하니, 방송 중이면 잠잠할 때 눌러 주세요.\n\n경품·뜯은 칸·뽑기권은 그대로 남아요.`)) return;
+  if (!confirm(`${vNew(n, appInfo)}으로 업데이트할까요?\n\n방송도우미가 잠깐 꺼졌다가 저절로 다시 켜져요.\n꺼져 있는 동안 온 별풍선·채팅은 받지 못하니, 방송 중이면 잠잠할 때 눌러 주세요.\n\n경품·뜯은 칸·뽑기권은 그대로 남아요.`)) return;
   try { await api('/api/update'); } catch (e) { alert(e.message); }
 };
 
@@ -535,7 +535,7 @@ function connect(){
       if (!soopFilled){ soopFilled = true; $('bjid').value = state.soop.bjid; $('per').value = state.soop.per; $('mper').value = state.soop.mper || ''; }
     }
   };
-  es.onclose = () => { $('dot').classList.remove('on'); $('conn').textContent = appInfo && appInfo.up && appInfo.up.step === 'restart' ? '다시 켜는 중…' : appInfo && appInfo.kind === 'app' ? '뽑기판 꺼짐 — 앱을 켜 주세요' : '서버 꺼짐 — 시작.bat 을 켜 주세요'; setTimeout(connect, 2000); };
+  es.onclose = () => { $('dot').classList.remove('on'); $('conn').textContent = appInfo && appInfo.up && appInfo.up.step === 'restart' ? '다시 켜는 중…' : appInfo && appInfo.kind === 'app' ? '방송도우미 꺼짐 — 앱을 켜 주세요' : '서버 꺼짐 — 시작.bat 을 켜 주세요'; setTimeout(connect, 2000); };
 }
 </script>
 <script src="/wall-admin.js"></script>

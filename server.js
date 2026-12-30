@@ -1,11 +1,11 @@
-// 빵부기 뽑기판 - 작은 서버 (설치할 것 없음, Node만 있으면 됨)
+// 뿌뿌_방송도우미 - 작은 서버 (설치할 것 없음, Node만 있으면 됨)
 // 관리 화면:  http://127.0.0.1:7777/
 // 방송 화면:  http://127.0.0.1:7777/overlay   (프릭샷플러스 '웹 페이지' 소스에 넣기)
 // 풍벽지:     http://127.0.0.1:7777/wall      (후원 카드가 쌓이는 화면, wall.js)
 // 캐치캐치:   http://127.0.0.1:7777/catch     (채팅으로 닉네임 모으기·추첨, catch.js)
 // 앱(설치 프로그램) 안에서 켜지면 앱이 global.ppopgiHost 를 넣어 줌. 폴더판(시작.bat)에서는 없음
 const HOST = global.ppopgiHost || null;
-if (!HOST) process.title = '빵부기 뽑기판 서버 (방송 중에는 이 창을 닫지 마세요)';
+if (!HOST) process.title = '뿌뿌_방송도우미 서버 (방송 중에는 이 창을 닫지 마세요)';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -348,7 +348,7 @@ async function runUpdate() {
   catch (e) { console.log('  [!] 업데이트 실패: ' + e.message); return setUp({ step: 'fail', text: '새 버전을 받지 못해서 지금 버전을 그대로 써요. 잠시 뒤 다시 눌러 주세요.' }); }
   if (r.status === 'offline') return setUp({ step: 'fail', text: '인터넷 연결이 안 돼서 새 버전을 받지 못했어요.' });
   if (r.status !== 'updated') { app.newer = null; return setUp(null); }
-  console.log(`  ★ 새 버전으로 바꿨습니다 (${r.from} → ${r.to}판). 뽑기판을 다시 켭니다.`);
+  console.log(`  ★ 새 버전으로 바꿨습니다 (${r.from} → ${r.to}판). 방송도우미를 다시 켭니다.`);
   setUp({ step: 'restart' });
   setTimeout(() => {
     saveNow(); stopped = true;
@@ -599,7 +599,7 @@ server.on('error', (e) => {
   if (HOST) return HOST.onServerError(e);
   console.log('');
   if (e.code === 'EADDRINUSE') {
-    console.log('  [!] 뽑기판이 이미 켜져 있습니다 (다른 검은 창이 열려 있어요).');
+    console.log('  [!] 뿌뿌_방송도우미가 이미 켜져 있습니다 (다른 검은 창이 열려 있어요).');
     console.log('      열려 있는 창을 그대로 쓰거나, 그 창을 닫고 시작.bat 을 다시 켜 주세요.');
   } else {
     console.log('  [!] 서버를 켜지 못했습니다: ' + e.message);
@@ -612,11 +612,11 @@ server.listen(PORT, '127.0.0.1', () => {
   if (HOST) return HOST.onReady(PORT);
   if (isChild) process.send('ready');
   console.log('');
-  console.log(`  ★ 빵부기 뽑기판 서버가 켜졌습니다 ★${app.version ? `  (${app.version}판)` : ''}`);
+  console.log(`  ★ 뿌뿌_방송도우미 서버가 켜졌습니다 ★${app.version ? `  (${app.version}판)` : ''}`);
   console.log(`  관리 화면 : http://127.0.0.1:${PORT}/`);
-  console.log(`  방송 화면 : http://127.0.0.1:${PORT}/overlay`);
+  console.log(`  뽑기판    : http://127.0.0.1:${PORT}/overlay`);
   console.log(`  풍벽지    : http://127.0.0.1:${PORT}/wall`);
   console.log(`  캐치캐치  : http://127.0.0.1:${PORT}/catch`);
-  console.log('  이 창을 닫으면 뽑기판이 멈춥니다. 방송 중에는 켜 두세요.');
+  console.log('  이 창을 닫으면 방송도우미가 멈춥니다. 방송 중에는 켜 두세요.');
   console.log('');
 });

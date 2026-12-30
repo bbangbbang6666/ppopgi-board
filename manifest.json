@@ -1,7 +1,7 @@
 {
- "version": 7,
- "date": "2026-12-29",
- "note": "캐치캐치(채팅으로 닉네임 모으기·추첨), 풍벽지(후원 카드가 저절로 쌓이는 화면) 추가",
+ "version": 8,
+ "date": "2026-12-30",
+ "note": "프로그램 이름을 '뿌뿌_방송도우미'로 바꿈",
  "files": {
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
@@ -20,8 +20,8 @@
    "size": 9726
   },
   "control.html": {
-   "sha256": "ca091fe102cae5d6da4b3ae52a9cc397f1ae6636ddc7bc8176a87e678c54eb54",
-   "size": 31564
+   "sha256": "843e16c9b2a4d6d66778c00bac7470929dc0f7d75806b0e9385ee07f7da29214",
+   "size": 31581
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -32,20 +32,20 @@
    "size": 1423
   },
   "overlay.html": {
-   "sha256": "ade0a9f9b8ee98f16eb415dc8adb945b74e711adbc0a5a45f3c129ed24037664",
-   "size": 56383
+   "sha256": "ac87ecc4a0f35d1f78e5feab5583edf357e004db73f67f2d1200b6a370cbbba8",
+   "size": 56373
   },
   "server.js": {
-   "sha256": "83147b7a143231f56803e51b54a1087a1a3263db4a843cea27fe7fa5b2240673",
-   "size": 29417
+   "sha256": "90764fa186abee55576d4f008896cbb9cb6d48bedcd7e38130fa02ffedfa6c31",
+   "size": 29450
   },
   "soop.js": {
    "sha256": "3ba791733840ba8df3016dc02eddface113b017b16e65f137e7956bc2a80cbb8",
    "size": 9660
   },
   "updater.js": {
-   "sha256": "c979fe0f9e708ef20cfb65e060f1027b45d07ce080a0ca6ab391324b2c11332f",
-   "size": 7705
+   "sha256": "fb0409caeba2076fd82eb42fd6202406ae1dd0af521cde85ce742440646343f7",
+   "size": 7708
   },
   "wall-admin.js": {
    "sha256": "e3efd0c0795dc04ce1a9c502300ba3764bf1ae056846f0f92f828b6db46ec724",
@@ -60,12 +60,12 @@
    "size": 14321
   },
   "사용법.txt": {
-   "sha256": "cf05c2b1d80743e047a6a9b8355fe401a7ca33561728ae851f4f8eacb8848587",
-   "size": 6380
+   "sha256": "1cf7453a1bbd990a6c45c5551a163d17b7f66c9cc411e544fdc3e7bf03610458",
+   "size": 6409
   },
   "설명서.html": {
-   "sha256": "fe3675f256e86f30fd5e02f69252564eae93af48cf1200f755b040713ddca5b3",
-   "size": 1401721
+   "sha256": "e7b6be35ed5a2b32af24271246c82c2d8d768cff1a058cb2e5cffa75c31d0c88",
+   "size": 1401859
   },
   "실시간수정_보기.png": {
    "sha256": "d35050c271b1b1d99f9048239d31735e5a7e1757fbb144153e4d8735bacf34ed",

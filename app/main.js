@@ -1,4 +1,4 @@
-// 빵부기 뽑기판 앱 (Electron)
+// 뿌뿌_방송도우미 앱 (Electron)
 // - 안에서 뽑기판 서버(board/server.js)를 켜고, 관리 화면을 앱 창으로 보여 줌
 // - 창을 닫아도 오른쪽 아래 알림 영역(트레이)에서 계속 돌아감
 // - GitHub Releases 에 새 버전이 올라오면 받아 두었다가, 앱을 완전히 끌 때 설치
@@ -20,6 +20,8 @@ const startHidden = process.argv.includes('--hidden');
 
 let win = null, tray = null, quitting = false, updateReady = null, installing = false, dataDir = '';
 
+// 기록 폴더는 예전 이름('빵부기 뽑기판') 그대로 씀. 앱 이름을 바꿔도 경품·뽑기권·명단이 사라지지 않게 (바꾸지 말 것)
+app.setPath('userData', process.env.PPOPGI_USER_DIR || path.join(app.getPath('appData'), '빵부기 뽑기판'));
 app.setAppUserModelId('com.bbangbbang6666.ppopgiboard');
 
 // ---- 기록 남기기 (문제가 생겼을 때 보려고) ----
@@ -61,7 +63,7 @@ function showWindow() {
   if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); return; }
   win = new BrowserWindow({
     width: 1320, height: 900, minWidth: 900, minHeight: 600,
-    title: '빵부기 뽑기판', icon: ICON, backgroundColor: '#fdf3ea', show: false, autoHideMenuBar: true,
+    title: '뿌뿌_방송도우미', icon: ICON, backgroundColor: '#fdf3ea', show: false, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false }
   });
   win.removeMenu();
@@ -82,7 +84,7 @@ function showWindow() {
     e.preventDefault(); win.hide();
     const p = readPrefs();
     if (!p.trayHintShown) {
-      notify('빵부기 뽑기판은 계속 켜져 있어요', '오른쪽 아래 알림 영역의 빵부기 아이콘에서 다시 열거나 완전히 끌 수 있어요.');
+      notify('뿌뿌_방송도우미는 계속 켜져 있어요', '오른쪽 아래 알림 영역의 빵부기 아이콘에서 다시 열거나 완전히 끌 수 있어요.');
       p.trayHintShown = true; writePrefs(p);
     }
   });
@@ -101,13 +103,13 @@ function refreshMenu() {
       click: (mi) => { app.setLoginItemSettings({ openAtLogin: mi.checked, args: LOGIN_ARGS }); refreshMenu(); } },
     ...(updateReady ? [{ label: `${updateReady}으로 업데이트`, click: installUpdate }] : []),
     { type: 'separator' },
-    { label: `빵부기 뽑기판 v${app.getVersion()}`, enabled: false },
+    { label: `뿌뿌_방송도우미 v${app.getVersion()}`, enabled: false },
     { label: '완전히 끄기', click: () => { quitting = true; app.quit(); } }
   ]));
 }
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(TRAY_ICON));
-  tray.setToolTip('빵부기 뽑기판 (켜져 있음)');
+  tray.setToolTip('뿌뿌_방송도우미 (켜져 있음)');
   tray.on('click', showWindow);
   refreshMenu();
 }
@@ -181,10 +183,10 @@ function start() {
       log('서버 오류', e.code, e.message);
       const busy = e.code === 'EADDRINUSE';
       dialog.showMessageBoxSync({
-        type: 'warning', title: '빵부기 뽑기판', icon: ICON,
-        message: busy ? '뽑기판이 이미 켜져 있어요.' : '뽑기판을 켜지 못했어요.',
+        type: 'warning', title: '뿌뿌_방송도우미', icon: ICON,
+        message: busy ? '뿌뿌_방송도우미가 이미 켜져 있어요.' : '뿌뿌_방송도우미를 켜지 못했어요.',
         detail: busy
-          ? '예전 방식(시작.bat 검은 창)의 뽑기판이 켜져 있으면, 그 검은 창을 닫고 다시 켜 주세요.\n(다른 프로그램이 7777번 자리를 쓰고 있어요)'
+          ? '예전 방식(시작.bat 검은 창)이 켜져 있으면, 그 검은 창을 닫고 다시 켜 주세요.\n(다른 프로그램이 7777번 자리를 쓰고 있어요)'
           : String(e.message)
       });
       quitting = true; app.quit();
