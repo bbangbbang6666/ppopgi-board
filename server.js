@@ -163,7 +163,7 @@ function broadcast(msg) {
   for (const s of clients) { try { s.write(frame); } catch {} }
 }
 const link = { status: '꺼짐', ok: false };
-const wall = createWall({ dataDir: DATA_DIR, broadcast, imageKind });   // 풍벽지
+const wall = createWall({ dataDir: DATA_DIR, broadcast, imageKind, bjid: () => state.soop.bjid });   // 풍벽지
 const catcher = createCatch({ dataDir: DATA_DIR, broadcast });       // 캐치캐치
 // 버전 (새 버전이 나오면 알려 주고, 바꾸는 건 관리 화면 '업데이트' 버튼을 누르거나 다음에 켤 때)
 let about = {};
@@ -534,7 +534,9 @@ async function handle(req, res) {
   }
 
   if (p === '/api/soop') { // 연결 설정
+    const oldId = state.soop.bjid;
     state.soop.bjid = String(body.bjid ?? state.soop.bjid).trim().toLowerCase().slice(0, 40);
+    if (state.soop.bjid !== oldId) wall.loadList();   // 그 방송인의 시그니처 풍선 목록
     state.soop.per = clampInt(body.per, 1, 100000, state.soop.per);
     if (body.mper !== undefined) state.soop.mper = Number(body.mper) > 0 ? clampInt(body.mper, 1, 100000, 0) : 0; // 비우면 일반 별풍선과 같은 개수
     if (!body.keep) { // keep = 개수만 바꿈 → 채팅 연결은 끊지 않음
@@ -587,6 +589,7 @@ server.on('upgrade', (req, sock) => {
   clients.add(sock);
   wsSend(sock, stateMsg());
   wsSend(sock, wall.msg());
+  wsSend(sock, wall.soopMsg());
   wsSend(sock, catcher.msg());
   const ping = setInterval(() => { try { sock.write(Buffer.from([0x89, 0])); } catch {} }, 25000);
   const bye = () => { clearInterval(ping); clients.delete(sock); };

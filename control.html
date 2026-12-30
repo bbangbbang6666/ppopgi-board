@@ -89,6 +89,18 @@
   .cst{font-size:16px;color:var(--sub)}
   .chead{justify-content:space-between;margin:14px 0 6px;font-size:18px}
   .chead b{font-weight:normal}
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+  .bgrid button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:6px 4px;font-size:15px;background:#fff8ea;border:2px solid var(--line)}
+  .bgrid button:hover{border-color:var(--red)}
+  .bgrid img{width:100%;height:56px;object-fit:contain}
+  #wsoop h3{margin:12px 0 0;font-size:17px;font-weight:normal}
+  #wsoop details{margin-top:10px}
+  #wsoop summary{cursor:pointer;font-size:17px}
+  #wlist{max-height:460px}
+  #wlist li{align-items:center}
+  #wlist img{width:52px;height:36px;object-fit:contain;flex:none}
+  #wlist li.off{color:var(--sub)}
+  #wlist li.off img{opacity:.4}
   .wset{display:grid;gap:12px}
   .wset label{display:flex;gap:10px;align-items:center}
   .wset input[type=range]{flex:1;padding:0;accent-color:var(--red)}
@@ -521,6 +533,7 @@ function connect(){
     if (m.link){ renderLink(m.link); window.renderCatchLink && renderCatchLink(m.link); }
     if (m.app) renderApp(m.app);
     if (m.type === 'wall') window.renderWall && renderWall(m.wall);
+    if (m.type === 'wallsoop') window.renderWallSoop && renderWallSoop(m.soop);
     if (m.type === 'catch') window.renderCatch && renderCatch(m.catch);
     if (m.state){
       const first = !state || state.id !== m.state.id;

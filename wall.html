@@ -211,7 +211,7 @@ async function api(name, body){
 }
 function makeEditable(root, key){
   const bar = document.createElement('div'); bar.className = 'bar';
-  const del = document.createElement('button'); del.textContent = '이 더미 지우기'; del.onclick = () => api('delstack', {key});
+  const del = document.createElement('button'); del.textContent = '이 더미 떼기'; del.onclick = () => api('offstack', {key});
   const auto = document.createElement('button'); auto.textContent = '자동 자리로'; auto.onclick = () => api('unpin', {key});
   bar.append(del, auto); root.appendChild(bar);
   bar.addEventListener('pointerdown', e => e.stopPropagation());

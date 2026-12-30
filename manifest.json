@@ -1,7 +1,7 @@
 {
- "version": 8,
- "date": "2026-12-30",
- "note": "프로그램 이름을 '뿌뿌_방송도우미'로 바꿈",
+ "version": 9,
+ "date": "2026-12-31",
+ "note": "풍벽지에 SOOP 시그니처·일반 풍선이 저절로 붙음, 들어온 후원 목록에서 떼기·다시 붙이기",
  "files": {
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
@@ -20,8 +20,8 @@
    "size": 9726
   },
   "control.html": {
-   "sha256": "843e16c9b2a4d6d66778c00bac7470929dc0f7d75806b0e9385ee07f7da29214",
-   "size": 31581
+   "sha256": "a1a06c919b13e5254e7e5accee0933c6a255fa36ae7d7d01fd23164cc8486e9d",
+   "size": 32386
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -36,36 +36,36 @@
    "size": 56373
   },
   "server.js": {
-   "sha256": "90764fa186abee55576d4f008896cbb9cb6d48bedcd7e38130fa02ffedfa6c31",
-   "size": 29450
+   "sha256": "c304a7fb2b05621588f5bd47d6a7e60b32094b0bd363cbb7babfe372f7999c41",
+   "size": 29647
   },
   "soop.js": {
-   "sha256": "3ba791733840ba8df3016dc02eddface113b017b16e65f137e7956bc2a80cbb8",
-   "size": 9660
+   "sha256": "536cb9500aa40488af7e7b848dcbdf003eab5cc2851ea2accdb9758589f0f1d2",
+   "size": 9714
   },
   "updater.js": {
    "sha256": "fb0409caeba2076fd82eb42fd6202406ae1dd0af521cde85ce742440646343f7",
    "size": 7708
   },
   "wall-admin.js": {
-   "sha256": "e3efd0c0795dc04ce1a9c502300ba3764bf1ae056846f0f92f828b6db46ec724",
-   "size": 13074
+   "sha256": "3eb76d4c1e045d0d297699ac3e3e288ade10d4b344ce2a6a008ac70737026f8e",
+   "size": 15688
   },
   "wall.html": {
-   "sha256": "1fb22e6a6a8fa2c6035cd2c53f60ae3d138ea4f5aad3d86d5fd53065a2d315cb",
-   "size": 13001
+   "sha256": "08954df3346787b00c3db32382e33c40b12d908796afcfbc0b725b14184ca399",
+   "size": 12998
   },
   "wall.js": {
-   "sha256": "c338aae237d706c6c2dcc544e2d3cc41bfa5c348596473eabeade84930b09a02",
-   "size": 14321
+   "sha256": "c1fe8255ef8162b75679928ec91fe53c5d8a08360f491125be7a74b3e79ee5b3",
+   "size": 21404
   },
   "사용법.txt": {
-   "sha256": "1cf7453a1bbd990a6c45c5551a163d17b7f66c9cc411e544fdc3e7bf03610458",
-   "size": 6409
+   "sha256": "776f3602f94a63a819630c8b70878ef7382aaad54013df3aab00c4ee08a8b6b8",
+   "size": 6708
   },
   "설명서.html": {
-   "sha256": "e7b6be35ed5a2b32af24271246c82c2d8d768cff1a058cb2e5cffa75c31d0c88",
-   "size": 1401859
+   "sha256": "04f19d760d707f7a5dcef532095e53fd44ef6e1822b386f28072a95b429fa4c8",
+   "size": 1402371
   },
   "실시간수정_보기.png": {
    "sha256": "d35050c271b1b1d99f9048239d31735e5a7e1757fbb144153e4d8735bacf34ed",

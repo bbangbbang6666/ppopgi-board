@@ -12,7 +12,7 @@ $('wallMain').innerHTML = `
         <button id="wshow">방송에서 숨기기</button>
         <button class="danger" id="wclear">모두 비우기</button>
       </div>
-      <p class="hint">카드를 <b>끌면</b> 원하는 곳으로 옮겨지고 방송 화면도 바로 바뀝니다. 카드에 마우스를 올리면 지우는 버튼이 나옵니다.<br>
+      <p class="hint">카드를 <b>끌면</b> 원하는 곳으로 옮겨지고 방송 화면도 바로 바뀝니다. 카드에 마우스를 올리면 떼는 버튼이 나옵니다.<br>
         '자동 정렬'을 누르면 손으로 옮긴 카드가 제자리로 돌아갑니다.</p>
       <div class="msg" id="wmsg"></div>
     </section>
@@ -22,24 +22,19 @@ $('wallMain').innerHTML = `
       <p class="hint">프릭샷플러스에 '웹 페이지' 소스를 하나 더 만들고 이 주소를 넣으세요. 크기는 <b>가로 1920, 세로 1080</b>으로 하고 화면에 꽉 채우면 됩니다. 배경은 투명합니다.</p>
     </section>
     <section>
-      <h2>카드 직접 추가</h2>
-      <div class="row">
-        <input id="wnick" placeholder="닉네임" style="width:160px" list="wnames">
-        <label><input id="wcount" type="number" min="1" value="22" style="width:90px"> 개</label>
-        <label class="chk"><input type="checkbox" id="wmis"> 도전미션</label>
-        <button id="wadd">카드 추가</button>
-      </div>
-      <p class="hint">놓친 후원을 넣거나 방송 전에 모양을 볼 때 쓰세요. 여기서 추가한 카드로는 뽑기권이 생기지 않습니다.</p>
-      <div class="msg" id="wmsg2"></div>
+      <h2>들어온 후원 <span id="wtotal" style="font-size:15px;color:var(--sub)"></span></h2>
+      <p class="hint" style="margin:0 0 8px">후원이 오면 닉네임과 풍선 그림이 저절로 벽지에 붙습니다. <b>떼기</b>를 눌러도 여기에는 남아 있어서 다시 붙일 수 있습니다.</p>
+      <ul class="log" id="wlist"></ul>
+      <div class="msg" id="wmsg2" role="status"></div>
     </section>
   </div>
   <div class="col">
     <section>
-      <h2>카드 그림 <span id="wsaved" style="font-size:15px;color:var(--ok)"></span></h2>
+      <h2>위플랩 그림 등록 <span id="wsaved" style="font-size:15px;color:var(--ok)"></span></h2>
       <div id="wdrop" tabindex="0" role="button">그림을 여기에 끌어다 놓거나 눌러서 고르세요</div>
       <input type="file" id="wfile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
       <p class="hint">위플랩에 올린 <b>원본 그림</b>이 가장 선명합니다. 위플랩 '후원 관리'에서 저장한 카드를 넣으면 개수를 읽고 이름표를 잘라 냅니다.<br>
-        등록하지 않은 개수는 SOOP 그림이 나옵니다. 위플랩에서 그림을 바꾸면 여기에도 다시 넣어 주세요.</p>
+        등록하지 않은 개수는 SOOP 시그니처나 일반 풍선 그림이 저절로 나옵니다. 위플랩에서 그림을 바꾸면 여기에도 다시 넣어 주세요.</p>
       <div class="msg" id="wmsg3" role="status"></div>
       <div id="wrules"></div>
     </section>
@@ -57,8 +52,11 @@ $('wallMain').innerHTML = `
       <div class="msg" id="wmsg4"></div>
     </section>
     <section>
-      <h2>카드 목록 <span id="wtotal" style="font-size:15px;color:var(--sub)"></span></h2>
-      <ul class="log" id="wlist"></ul>
+      <h2>내 SOOP 풍선 <span id="wsinfo" style="font-size:15px;color:var(--sub)"></span></h2>
+      <p class="hint" style="margin:0">후원이 오면 아래 그림이 저절로 붙습니다. 그림을 누르면 <b>시험용 카드</b>가 한 장 붙어서 방송 전에 모양을 볼 수 있습니다.</p>
+      <div class="row" style="margin-top:10px"><button id="wsload">목록 다시 불러오기</button></div>
+      <div class="msg" id="wmsg5" role="status"></div>
+      <div id="wsoop"></div>
     </section>
   </div>
   <datalist id="wnames"></datalist>`;
@@ -71,8 +69,8 @@ $('wcopy').onclick = async () => { try { await navigator.clipboard.writeText(WAL
 $('wundo').onclick = () => call('undo');
 $('wauto').onclick = () => call('unpin');
 $('wshow').onclick = () => wall && call('cfg', {show: !wall.cfg.show});
-$('wclear').onclick = () => { if (wall && confirm(`카드 ${wall.cards.length}장을 모두 비울까요?\n\n잘못 눌렀으면 '되돌리기'로 살릴 수 있어요.`)) call('clear'); };
-$('wadd').onclick = () => call('add', {nick: $('wnick').value, count: $('wcount').value, mission: $('wmis').checked}, 'wmsg2');
+$('wclear').onclick = () => { if (wall && confirm(`들어온 후원 ${wall.cards.length + wall.off.length}개를 벽지와 목록에서 모두 비울까요?\n\n잘못 눌렀으면 '되돌리기'로 살릴 수 있어요.`)) call('clear'); };
+$('wsload').onclick = () => call('soop', {}, 'wmsg5');
 
 // ---- 모양 설정 ----
 const NUM = ['size', 'maxH', 'maxW', 'rows', 'min'];
@@ -180,7 +178,8 @@ function render(){
   const c = wall.cfg;
   $('wundo').disabled = !wall.canUndo;
   $('wauto').disabled = !Object.keys(wall.pins).length;
-  $('wclear').disabled = !wall.cards.length;
+  const all = [...wall.cards.map(x => ({...x, on: true})), ...wall.off].sort((a, b) => b.id - a.id);
+  $('wclear').disabled = !all.length;
   $('wshow').textContent = c.show ? '방송에서 숨기기' : '방송에 다시 보이기';
   for (const k of NUM){
     const el = $('w' + k); if (timers[k] || document.activeElement === el && el.type === 'number') continue;
@@ -189,23 +188,59 @@ function render(){
   $('wcorner').value = c.corner;
   renderRules();
   const sum = wall.cards.reduce((s, x) => s + x.count, 0);
-  $('wtotal').textContent = wall.cards.length ? `${wall.cards.length}장, 별풍선 ${sum.toLocaleString()}개` : '';
+  $('wtotal').textContent = all.length ? `벽지에 ${wall.cards.length}장, 별풍선 ${sum.toLocaleString()}개` : '';
   const ul = $('wlist'), top = ul.scrollTop; ul.textContent = '';
-  if (!wall.cards.length) ul.innerHTML = '<li style="color:var(--sub)">아직 카드가 없습니다.</li>';
-  for (const x of [...wall.cards].reverse()){
-    const li = document.createElement('li');
-    li.innerHTML = '<span class="t"></span><span style="flex:1;min-width:0;overflow-wrap:anywhere"></span><button style="padding:2px 9px;font-size:15px">지우기</button>';
-    li.children[0].textContent = new Date(x.t).toTimeString().slice(0, 5);
-    li.children[1].textContent = `${x.nick} · ${x.mission ? '도전미션 ' : ''}별풍선 ${x.count.toLocaleString()}개`;
-    li.children[2].onclick = () => call('del', {id: x.id});
+  if (!all.length) ul.innerHTML = '<li style="color:var(--sub)">아직 들어온 후원이 없습니다.</li>';
+  for (const x of all){
+    const li = document.createElement('li'); if (!x.on) li.className = 'off';
+    li.innerHTML = '<span class="t"></span><img alt="" loading="lazy"><span style="flex:1;min-width:0;overflow-wrap:anywhere"></span><button style="padding:2px 9px;font-size:15px"></button>';
+    const [t, im, tx, b] = li.children;
+    t.textContent = new Date(x.t).toTimeString().slice(0, 5);
+    im.src = x.src;
+    tx.textContent = `${x.nick} · ${x.mission ? '도전미션 ' : ''}별풍선 ${x.count.toLocaleString()}개`;
+    b.textContent = x.on ? '떼기' : '다시 붙이기';
+    b.onclick = () => call(x.on ? 'off' : 'on', {id: x.id}, 'wmsg2');
     ul.appendChild(li);
   }
   ul.scrollTop = top;
-  const names = [...new Set(wall.cards.map(x => x.nick))].slice(-80).join('\n');
+  const names = [...new Set(all.map(x => x.nick))].slice(-80).join('\n');
   if ($('wnames').dataset.v !== names){
     $('wnames').dataset.v = names; $('wnames').textContent = '';
     for (const n of names.split('\n')) if (n){ const o = document.createElement('option'); o.value = n; $('wnames').appendChild(o); }
   }
 }
+// ---- 내 SOOP 풍선 (시그니처 → 종류별 → 기본) ----
+const STEPS = [[5, '1~9개'], [30, '10~49개'], [70, '50~99개'], [300, '100~499개'], [700, '500~999개'], [2000, '1,000개 이상']];   // 그림이 따로 없는 개수에 나오는 기본 풍선
+let soopSig = '';
+function balloons(list){
+  const g = document.createElement('div'); g.className = 'bgrid';
+  for (const x of list){
+    const b = document.createElement('button'), im = document.createElement('img');
+    im.loading = 'lazy'; im.alt = ''; im.src = `/wall/soop/${encodeURIComponent(x.file)}?c=${x.n}${x.v ? '&v=' + encodeURIComponent(x.v) : ''}`;
+    b.append(im, x.name || x.n.toLocaleString() + '개'); b.title = '눌러서 시험용 카드 붙이기';
+    b.onclick = () => call('test', {file: x.file, n: x.n}, 'wmsg5');
+    g.appendChild(b);
+  }
+  return g;
+}
+window.renderWallSoop = s => {
+  $('wsinfo').textContent = s.loading ? '불러오는 중…' : s.t ? `${s.id} · 시그니처 ${s.sig.length}개` : '';
+  $('wsload').disabled = s.loading;
+  if (s.err) say('wmsg5', s.err); else if (!s.loading) say('wmsg5');
+  const sig = JSON.stringify([s.id, s.sig, s.groups]);
+  if (sig === soopSig || s.loading && !s.t) return; soopSig = sig;
+  const box = $('wsoop'); box.textContent = '';
+  const head = t => { const h = document.createElement('h3'); h.textContent = t; box.appendChild(h); };
+  const hint = t => { const p = document.createElement('p'); p.className = 'hint'; p.textContent = t; box.appendChild(p); };
+  if (!s.id) hint("'뽑기판' 화면에서 방송국 아이디를 넣고 연결하면 내 시그니처 풍선이 여기에 나옵니다.");
+  else if (s.t){
+    head('시그니처 풍선');
+    if (s.sig.length) box.appendChild(balloons(s.sig)); else hint('SOOP에 등록한 시그니처 풍선이 없습니다.');
+  }
+  for (const [name, list] of [...s.groups.map(g => [g.name, g.items]), ['그 밖의 개수 (기본 풍선)', STEPS.map(([n, name]) => ({n, name, file: 'ba'}))]]){
+    const d = document.createElement('details'), m = document.createElement('summary');
+    m.textContent = `${name} ${list.length}개`; d.append(m, balloons(list)); box.appendChild(d);
+  }
+};
 window.renderWall = w => { wall = w; render(); };
 })();
