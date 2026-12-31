@@ -109,6 +109,12 @@ function cleanDesign(d) {
 // 관리 화면의 모양 ('화면 디자인' 버튼). 모양은 admin.css 에 있고, 여기서는 고른 것만 기억함
 const SKINS = ['studio', 'peach', 'plain', 'sticker', 'desk'];
 const cleanSkin = (s) => SKINS.includes(s) ? s : SKINS[0];
+// 방송 화면 소리 크기 (%). all = 전체, board = 뽑기판, catch = 캐치캐치, mute = 모두 끔
+function cleanSound(s) {
+  const r = { all: 100, board: 100, catch: 100, mute: !!(s && s.mute === true) };
+  for (const k of ['all', 'board', 'catch']) if (s && Number.isFinite(s[k])) r[k] = Math.round(Math.min(150, Math.max(0, s[k])));
+  return r;
+}
 function imageKind(buf) {   // 파일 앞부분으로 진짜 그림인지 확인
   if (buf.length > 8 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return 'png';
   if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
@@ -129,7 +135,7 @@ try {
   state.prizes = cleanPrizes(state.prizes || []);
 } catch {
   // 판 정보가 없거나 망가져도 SOOP 연결 설정·뽑기권·알림 기록은 살림
-  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed, design: saved.design, skin: saved.skin } : {};
+  const keep = saved && typeof saved === 'object' ? { soop: saved.soop, tickets: saved.tickets, feed: saved.feed, design: saved.design, skin: saved.skin, sound: saved.sound } : {};
   state = { ...newBoard(defaultConfig()), ...keep };
 }
 // 판을 새로 만들어도 남는 것: SOOP 연결 설정, 시청자 뽑기권, 알림 기록
@@ -138,6 +144,7 @@ state.tickets = state.tickets || {};
 state.feed = state.feed || [];
 state.design = cleanDesign(state.design);
 state.skin = cleanSkin(state.skin);
+state.sound = cleanSound(state.sound);
 
 let stopped = false;   // 업데이트로 새 서버에 넘긴 뒤에는 기록을 더 쓰지 않음
 function save() {   // 다 쓴 뒤 바꿔 끼워서, 쓰는 도중 꺼져도 기록이 깨지지 않게
@@ -509,6 +516,18 @@ async function handle(req, res) {
     return send(res, 200, { ok: true, design: state.design });
   }
 
+  if (p === '/api/sound') {   // 소리 크기. 막대를 끄는 동안 자주 오므로 소리 값만 알려 줌
+    const v = {};
+    for (const k of ['all', 'board', 'catch']) if (body[k] !== undefined) {
+      if (typeof body[k] !== 'number' || !Number.isFinite(body[k])) return send(res, 400, { error: '소리 크기가 잘못됐어요.' });
+      v[k] = body[k];
+    }
+    if (body.mute !== undefined) v.mute = body.mute === true;
+    state.sound = cleanSound({ ...state.sound, ...v });
+    save(); broadcast({ type: 'sound', sound: state.sound });
+    return send(res, 200, { ok: true, sound: state.sound });
+  }
+
   if (p === '/api/skin') {   // 관리 화면 모양 바꾸기 (방송 화면은 그대로)
     if (!SKINS.includes(body.skin)) return send(res, 400, { error: '그 디자인이 없어요.' });
     state.skin = body.skin;
@@ -546,7 +565,7 @@ async function handle(req, res) {
   if (p === '/api/new') {
     let board;
     try { board = newBoard(body.config); } catch (e) { return send(res, 400, { error: e.message }); }
-    state = { ...board, soop: state.soop, tickets: state.tickets, feed: state.feed, design: state.design, skin: state.skin };
+    state = { ...board, soop: state.soop, tickets: state.tickets, feed: state.feed, design: state.design, skin: state.skin, sound: state.sound };
     changed();
     return send(res, 200, { ok: true });
   }
@@ -615,6 +634,7 @@ server.on('upgrade', (req, sock) => {
   wsSend(sock, wall.msg());
   wsSend(sock, wall.soopMsg());
   wsSend(sock, catcher.msg());
+  wsSend(sock, catcher.histMsg());
   const ping = setInterval(() => { try { sock.write(Buffer.from([0x89, 0])); } catch {} }, 25000);
   const bye = () => { clearInterval(ping); clients.delete(sock); };
   sock.on('data', (d) => { if ((d[0] & 0x0f) === 8) { bye(); sock.end(); } }); // 받는 내용은 쓰지 않음 (닫기만 처리)

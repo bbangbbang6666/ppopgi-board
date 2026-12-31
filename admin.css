@@ -43,7 +43,7 @@ button.danger:hover:not(:disabled){background:var(--bad);color:var(--on-bad)}
 input,select{font:inherit;font-size:14px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:var(--r);height:38px;padding:0 11px;min-width:0}
 input::placeholder{color:var(--sub);opacity:.75}
 input[type=color]{padding:3px;width:42px}
-input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--accent);flex:none}
+input[type=checkbox],input[type=radio]{width:17px;height:17px;margin:0;accent-color:var(--accent);flex:none}
 input[type=range]{height:24px;padding:0;border:0;background:none;accent-color:var(--accent)}
 
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -124,6 +124,9 @@ code{font:500 13.5px/1.4 ui-monospace,Consolas,monospace;background:var(--field)
 #wsoop details{margin-top:12px}
 .chead{justify-content:space-between;margin:20px 0 4px}
 .cst{color:var(--sub)}
+/* 캐치캐치: 상품 줄, 지급 표시, 날짜 줄 */
+.tmr{width:64px}#cwins,#chist{padding-right:8px}.log .prz{flex-wrap:wrap;gap:6px;overflow-wrap:normal}.prz .pn{flex:1 1 130px;min-width:0}.prz .num{width:62px}.prz .cnt{white-space:nowrap}.prz button{min-height:34px}.prz .up,.prz .rm{padding:2px 9px}#cprizes{max-height:none}#cprizes:not(:empty)+.row{margin-top:8px}
+.pay{flex:none;white-space:nowrap}.log .hday{color:var(--sub);font-weight:650;font-size:13px;padding-bottom:4px}#catchMain [hidden]{display:none!important}
 /* 넓은 창: 왼쪽(a)·오른쪽(c) 두 줄 + 미리 보기(s) */
 @media (min-width:901px){
 main{grid-template:"a s" auto "a c" 1fr / minmax(0,1.25fr) minmax(0,1fr)}
@@ -136,9 +139,9 @@ iframe{color-scheme:light}   /* 어두운 화면에서도 투명 배경이 보�
 
 /* 만든 사람, 디자인 고르는 창 */
 #by{grid-column:2;margin:1px 0 0;white-space:nowrap;font-size:12px;line-height:1.4;color:var(--top-sub)}
-#skinBtn{min-height:32px;padding:4px 12px;font-size:13px;margin-left:auto}
-#skinBox{position:fixed;inset:auto 16px 16px auto;margin:0;width:min(600px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--field-line);border-radius:14px;background:var(--pop,var(--panel));color:var(--ink);box-shadow:0 14px 50px rgba(0,0,0,.35)}
-#skinBox .hint{margin:0 0 14px}
+#tools{display:flex;gap:6px;margin-left:auto}#tools button{min-height:32px;padding:4px 12px;font-size:13px;white-space:nowrap}#tools .off{color:var(--bad,#d43c3c)!important;font-weight:700}
+#skinBox,#soundBox{position:fixed;inset:auto 16px 16px auto;margin:0;width:min(600px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--field-line);border-radius:14px;background:var(--pop,var(--panel));color:var(--ink);box-shadow:0 14px 50px rgba(0,0,0,.35)}
+#skinBox .hint,#soundBox .hint{margin:0 0 14px}#soundBox .row{margin:14px 0}#soundBox output{min-width:46px;text-align:right}#soundBox .hint:last-of-type{margin:0}
 #skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 #skins button{display:grid;gap:3px;text-align:left;white-space:normal;padding:8px;font-weight:400;font-size:12.5px;line-height:1.45;color:var(--sub);background:transparent;border:2px solid var(--line);align-content:start}
 #skins button[aria-pressed=true]{border-color:var(--accent)}
@@ -169,7 +172,7 @@ main{max-width:1240px;margin:0;width:100%}}
 #tabs button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
 #tabs button[aria-pressed=true]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:9px}
 #brand h1{font-size:16px}
-#brand img{grid-row:auto}#by{grid-column:1/-1;margin:8px 0 0}#skinBtn{margin:0 0 6px;order:-1}
+#brand img{grid-row:auto}#by{grid-column:1/-1;margin:8px 0 0}#tools{margin:0 0 6px;order:-1}#tools button{flex:1}
 }
 
 /* 2 복숭아: 빵부기 캐릭터에서 뽑은 분홍과 잎사귀 초록. 둥글고 부드럽게 */
@@ -185,7 +188,7 @@ body{font-weight:500}
 #tabs button[aria-pressed=true]{background:#2f8a55;color:#fff}
 #upbar{grid-column:1/-1;padding:0 6px}#upBtn{background:#fff;border-color:#fff}#upBtn.go{background:var(--accent)}
 @media (max-width:760px){#top{grid-template-columns:1fr}#tabs{justify-self:start}}
-#skinBtn{background:#fff;border-color:#fff}
+#tools button{background:#fff;border-color:#fff}
 }
 
 /* 3 담백: 테두리 없는 흰 칸, 굵은 제목, 파랑 하나 */
@@ -199,7 +202,7 @@ html[data-skin=plain]{--font:'Pretendard Variable','Malgun Gothic',sans-serif;--
 #tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:4px 0 1px;min-height:64px;font-size:16px;font-weight:600;color:var(--sub)}
 #tabs button:hover{background:none;color:var(--ink)}
 #tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
-#skinBtn{margin-left:auto}#upbar{grid-column:1/-1;padding:10px 0;border-top:1px solid var(--line)}
+#upbar{grid-column:1/-1;padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:640px){#top{grid-template-columns:1fr}#tabs button{min-height:46px}}
 }
 
@@ -246,5 +249,5 @@ main{max-width:none;padding:0;align-items:stretch;min-height:calc(100vh - 60px)}
 .col section{border-bottom:1px solid var(--line)}.cs section{border:0}
 @media (min-width:901px){main{grid-template:"s a" auto "s c" 1fr / minmax(330px,40%) minmax(0,1fr)}#wallMain{grid-template-areas:"s a" "s c"}.cs section{position:sticky;top:0}}
 @media (min-width:1151px){main{grid-template:"s a c" auto / minmax(330px,33%) minmax(0,1.15fr) minmax(0,1fr)}#wallMain{grid-template:"s a c" auto / minmax(420px,44%) minmax(0,1fr) minmax(0,1fr)}.cc{border-left:1px solid var(--line)}}
-#by{color:var(--top-sub)}#skinBtn{margin:0;background:#1d3629;border-color:#35543f;color:#eef4f0}
+#by{color:var(--top-sub)}#tools{margin:0}#tools button{background:#1d3629;border-color:#35543f;color:#eef4f0}
 }

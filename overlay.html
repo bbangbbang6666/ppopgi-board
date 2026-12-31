@@ -418,21 +418,42 @@ function render(){ if (!state) return; applyDesign(); syncRevealed(); renderPriz
 // ---- 소리 (파일 없이 직접 만듦) ----
 let ac;
 function A(){ if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+// 모든 소리는 out() 을 지나감: 관리 화면에서 정한 크기 → 너무 커지면 찢어지지 않게 둥글게 누름
+let outGain = null, level = 1, trying = false;
+function out(a){
+  if (outGain) return outGain;
+  outGain = a.createGain(); outGain.gain.setValueAtTime(level, 0);
+  const idle = a.createConstantSource(); idle.offset.value = 0; idle.connect(outGain); idle.start();   // 소리가 없을 때도 크기 조절이 멈추지 않게 (없으면 바꾼 뒤 첫 소리가 잠깐 큼)
+  const pre = a.createGain(), soft = a.createWaveShaper(), N = 8193, c = new Float32Array(N); pre.gain.value = 1 / 8;
+  for (let i = 0; i < N; i++){ const x = (i / (N - 1) * 2 - 1) * 8, m = Math.abs(x); c[i] = m <= .8 ? x : Math.sign(x) * (.8 + .19 * Math.tanh((m - .8) / .19)); }
+  soft.curve = c; outGain.connect(pre).connect(soft).connect(a.destination);
+  return outGain;
+}
+function setSound(s){
+  level = !s ? 1 : s.mute ? 0 : s.all / 100 * s.board / 100;
+  if (outGain) outGain.gain.setTargetAtTime(level, ac.currentTime, .02);   // 나고 있는 소리도 바로 바뀜
+}
+// 관리 화면의 '들어 보기' (소리를 꺼 둔 미리 보기에서도 들림)
+window.listen = s => {
+  setSound(s);
+  const go = f => { trying = true; try { f(); } finally { trying = false; } };
+  go(() => sRipAt(1)); setTimeout(() => go(() => { sPop(); sWin(false); }), 380);
+};
 function noise(dur, freq, vol, when = 0, q = 1.2){
-  if (!SOUND) return; const a = A(); const len = Math.floor(a.sampleRate * dur);
+  if (!SOUND && !trying) return; const a = A(); const len = Math.floor(a.sampleRate * dur);
   const b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
   const s = a.createBufferSource(); s.buffer = b;
   const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
   const g = a.createGain(); g.gain.value = vol;
-  s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + when);
+  s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + when);
 }
 function tone(freq, dur, when = 0, type = 'square', vol = .12, to = null){
-  if (!SOUND) return; const a = A(); const t = a.currentTime + when;
+  if (!SOUND && !trying) return; const a = A(); const t = a.currentTime + when;
   const o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
   if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
   const g = a.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+  o.connect(g).connect(out(a)); o.start(t); o.stop(t + dur + .05);
 }
 const sRipAt = (k) => {   // 뜯을 때마다 소리가 한 단계씩 높아짐 (k = 0, 1, 2)
   for (let i = 0; i < 5 + k * 2; i++) noise(.04 + Math.random() * .05, 1500 + k * 900 + Math.random() * 2200, .75 + k * .12, i * .032);
@@ -525,12 +546,12 @@ function loop(){
 
 // ---- 1등·2등 대박 연출 ----
 function brass(f, dur, when = 0, vol = .05){   // 나팔 소리
-  if (!SOUND) return; const a = A(), t = a.currentTime + when;
+  if (!SOUND && !trying) return; const a = A(), t = a.currentTime + when;
   const lp = a.createBiquadFilter(); lp.type = 'lowpass';
   lp.frequency.setValueAtTime(700, t); lp.frequency.linearRampToValueAtTime(3500, t + .06);
   const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .03);
   g.gain.setValueAtTime(vol, t + dur * .65); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  lp.connect(g).connect(a.destination);
+  lp.connect(g).connect(out(a));
   for (const d of [-8, 7]){
     const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d;
     o.connect(lp); o.start(t); o.stop(t + dur + .05);
@@ -838,6 +859,7 @@ function connect(){
       if (appVer !== null && appVer !== m.app.version) return location.reload();
       appVer = m.app.version;
     }
+    if (m.type === 'sound' || m.state) setSound(m.sound || m.state.sound);
     if (m.type === 'state'){
       const newBoard = state && m.state.id !== state.id;
       state = m.state;

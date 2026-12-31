@@ -26,9 +26,24 @@
     <span class="inf">현재 파일: <b id="upNow"></b></span>
     <span class="inf">마지막 업데이트: <b id="upAt"></b></span>
     <span class="inf">마지막 확인: <b id="upChk"></b></span>
-    <button id="skinBtn" popovertarget="skinBox">화면 디자인</button>
+    <div id="tools">
+      <button id="soundBtn" popovertarget="soundBox">소리</button>
+      <button id="skinBtn" popovertarget="skinBox">화면 디자인</button>
+    </div>
     <div id="upmsg" role="status" hidden></div>
   </div>
+</div>
+<div id="soundBox" popover>
+  <h2>소리</h2>
+  <p class="hint">방송 화면에서 나는 소리 크기입니다. 막대를 움직이면 바로 바뀝니다. 풍벽지는 소리가 나지 않습니다.</p>
+  <div class="fields">
+    <div class="fld"><label class="lab" for="snd_all">전체 소리</label><span class="ctl"><input id="snd_all" type="range" min="0" max="150" step="5"><output></output></span></div>
+    <div class="fld"><label class="lab" for="snd_board">뽑기판</label><span class="ctl"><input id="snd_board" type="range" min="0" max="150" step="5"><output></output><button data-try="board">들어 보기</button></span></div>
+    <div class="fld"><label class="lab" for="snd_catch">캐치캐치</label><span class="ctl"><input id="snd_catch" type="range" min="0" max="150" step="5"><output></output><button data-try="catch">들어 보기</button></span></div>
+  </div>
+  <div class="row"><button id="muteBtn" aria-pressed="false">소리 끄기</button></div>
+  <p class="hint">'들어 보기'는 이 컴퓨터에서 소리가 납니다. 컴퓨터 소리를 방송에 내보내고 있으면 시청자에게도 들립니다.</p>
+  <div class="msg" id="msgsound" role="status"></div>
 </div>
 <div id="skinBox" popover>
   <h2>화면 디자인</h2>
@@ -131,7 +146,7 @@
     <section>
       <h2>방송 화면 미리 보기</h2>
       <iframe id="pv" title="방송 화면 미리 보기"></iframe>
-      <p class="hint">미리 보기는 소리가 꺼져 있습니다. 실제 소리는 프릭샷플러스 쪽 화면에서 납니다.</p>
+      <p class="hint">미리 보기는 소리가 꺼져 있습니다. 실제 소리는 프릭샷플러스 쪽 화면에서 나고, 크기는 <b>소리</b> 버튼에서 바꿉니다.</p>
     </section>
   </div>
 
@@ -390,6 +405,33 @@ for (const s of SKINS){
   $('skins').appendChild(b);
 }
 wear(document.documentElement.dataset.skin);
+// ---- 소리 크기 ----
+const VOL = ['all', 'board', 'catch'];
+let snd = {all: 100, board: 100, catch: 100, mute: false}, sndAt = 0, sndTimer = null, sndSend = {};
+function drawSound(){
+  for (const k of VOL){ const i = $('snd_' + k); if (Number(i.value) !== snd[k]) i.value = snd[k]; i.nextElementSibling.textContent = snd[k] + '%'; }
+  $('muteBtn').textContent = snd.mute ? '소리 다시 켜기' : '소리 끄기'; $('muteBtn').setAttribute('aria-pressed', snd.mute); $('muteBtn').classList.toggle('main', snd.mute);
+  $('soundBtn').textContent = snd.mute ? '소리 꺼짐' : '소리'; $('soundBtn').classList.toggle('off', snd.mute);
+  for (const b of $('soundBox').querySelectorAll('[data-try]')) b.disabled = snd.mute;
+}
+function renderSound(s){ if (s && Date.now() - sndAt > 500){ snd = {...s}; drawSound(); } }   // 막대를 끄는 동안에는 되돌아온 값으로 덮지 않음
+function sendSound(v){
+  Object.assign(snd, v); Object.assign(sndSend, v); sndAt = Date.now(); drawSound();
+  if (sndTimer) return;
+  sndTimer = setTimeout(async () => {   // 끄는 동안에는 0.08초마다 한 번만 보냄
+    const b = sndSend; sndSend = {}; sndTimer = null;
+    try { await api('/api/sound', b); say('msgsound'); } catch (e) { say('msgsound', '소리 크기를 저장하지 못했어요. ' + e.message); }
+  }, 80);
+}
+for (const k of VOL) $('snd_' + k).oninput = e => sendSound({[k]: Number(e.target.value)});
+$('muteBtn').onclick = () => sendSound({mute: !snd.mute});
+// 들어 보기: 소리를 꺼 둔 미리 보기 화면을 빌려서 냄
+for (const b of $('soundBox').querySelectorAll('[data-try]')) b.onclick = async () => {
+  const f = $(b.dataset.try === 'board' ? 'pv' : 'cpv');
+  if (!f.getAttribute('src')){ f.src = TABS.catch[3]; await new Promise(r => f.addEventListener('load', r, {once: true})); }
+  try { f.contentWindow.listen({...snd}); say('msgsound'); } catch { say('msgsound', '미리 보기가 아직 안 열렸어요. 잠시 뒤 다시 눌러 주세요.'); }
+};
+drawSound();
 function renderSkin(){ if (state.skin !== document.documentElement.dataset.skin) wear(state.skin); }
 
 async function setDesign(part){
@@ -504,9 +546,11 @@ function connect(){
     const m = JSON.parse(e.data);
     if (m.link){ renderLink(m.link); window.renderCatchLink && renderCatchLink(m.link); }
     if (m.app) renderApp(m.app);
+    if (m.type === 'sound' || m.state) renderSound(m.sound || m.state.sound);
     if (m.type === 'wall') window.renderWall && renderWall(m.wall);
     if (m.type === 'wallsoop') window.renderWallSoop && renderWallSoop(m.soop);
     if (m.type === 'catch') window.renderCatch && renderCatch(m.catch);
+    if (m.type === 'catchhist') window.renderCatchHist && renderCatchHist(m.hist);
     if (m.state){
       const first = !state || state.id !== m.state.id;
       state = m.state; renderSkin(); renderMini(); renderLog(); renderTickets(); renderFeed(); renderDesign();

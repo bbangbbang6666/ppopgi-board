@@ -1,11 +1,11 @@
 {
- "version": 12,
+ "version": 13,
  "date": "2026-12-31",
- "note": "풍벽지 카드가 놓은 쪽(왼쪽·오른쪽·위·아래)에 붙음, 그룹을 다시 순서대로 줄 세우기",
+ "note": "캐치캐치에 상품·여러 명 추첨·제한 시간·당첨 기록 추가, 관리 화면에서 소리 크기 조절",
  "files": {
   "admin.css": {
-   "sha256": "9f2b6e96b96402d9059aeb6df1154d361dfd768c2e324cf2bca862b9fdc4ad58",
-   "size": 20069
+   "sha256": "a6098dce02cc74b8006ff1eccaf569f9e57c4dbf5fe502d4700f7cac14c63fd6",
+   "size": 20885
   },
   "assets/board.webp": {
    "sha256": "0839b8a34d68a31f29a5e9e15304e2249df0a7e80fcedb5bb53b0802c9cf8530",
@@ -16,20 +16,20 @@
    "size": 31514
   },
   "catch-admin.js": {
-   "sha256": "c51c4dc0f090f734e304fa8a0aa1da6da2f5ccdef7b9d64ebc63b22591376085",
-   "size": 9503
+   "sha256": "f5be108ddd77a0ada48fe676196ffd6baae3a6fe1c82007bde8be2f26444b4b9",
+   "size": 18044
   },
   "catch.html": {
-   "sha256": "4808fe5ab39faccdd7c299dfe44e46c27eca932e567a77f2a0b57a8eef1921e2",
-   "size": 13480
+   "sha256": "e647384054d7c5bfc50149e4059a0dd9ab796879ea7131f1f97980aa4f4b5e68",
+   "size": 18400
   },
   "catch.js": {
-   "sha256": "1f2ff8403e91068d8138aef6b63fb2035768371f68ff5f4d00c3128401b1cb6b",
-   "size": 9726
+   "sha256": "d626b0c3044620cbd2c520b4f5f063f53656926240664250dba6a7a46534d148",
+   "size": 15185
   },
   "control.html": {
-   "sha256": "d9325401d21c1e45d97bb56c1a8d5b72c610b74cbedb62c39a8b84a08b4c9aa0",
-   "size": 30210
+   "sha256": "ee7983eb56ca3787862fbfa71520a1c29b1331464d0032cc5c0796fcd031c0e2",
+   "size": 33744
   },
   "node/missing.txt": {
    "sha256": "3b714fb2b61ee8720f0e0c82be3181b2dd0d2c7d29cf87c7aa557eb4da4632c8",
@@ -40,12 +40,12 @@
    "size": 1423
   },
   "overlay.html": {
-   "sha256": "ac87ecc4a0f35d1f78e5feab5583edf357e004db73f67f2d1200b6a370cbbba8",
-   "size": 56373
+   "sha256": "959b07f57817cf904f5806ce205699dc1656022ffb435e1d0250e9f41f85bf1d",
+   "size": 57834
   },
   "server.js": {
-   "sha256": "f40a6b3e67e1fc448ee74ef7b32853f7c86bfd516a6628076de369203f0be070",
-   "size": 31713
+   "sha256": "31ab67a9227ca04b32f388240f56744e58cfbfea3353a88fa43c7bc4c37cd433",
+   "size": 32808
   },
   "soop.js": {
    "sha256": "536cb9500aa40488af7e7b848dcbdf003eab5cc2851ea2accdb9758589f0f1d2",
@@ -68,12 +68,12 @@
    "size": 27177
   },
   "사용법.txt": {
-   "sha256": "3a11718d4a83012818360c49d8335695330a57e98627bb7c5f4cf579acdec530",
-   "size": 7676
+   "sha256": "36c9ebb28a5d01d88bf8098f19d8f90ac07f404db23932803bfa0316df16b699",
+   "size": 8245
   },
   "설명서.html": {
-   "sha256": "06440d28a7845f214264c04fb6f7fb9432ba72291fc056ff3b96cad8ab93d4da",
-   "size": 1624682
+   "sha256": "8b08472edb26e3a4241dca8321f6fd60122ac4d8999a426f4dcf4f7367a1ab93",
+   "size": 1625737
   },
   "실시간수정_보기.png": {
    "sha256": "d35050c271b1b1d99f9048239d31735e5a7e1757fbb144153e4d8735bacf34ed",
